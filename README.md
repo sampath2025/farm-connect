@@ -50,7 +50,7 @@ Then open http://localhost:3000.
 | `npm run db:generate` | Generate a migration after editing `src/db/schema.ts` |
 | `npm run db:migrate` | Apply migrations |
 | `npm run db:seed` | Add demo data (skipped if data exists) |
-| `npm run db:reset` | Delete the local database, then migrate and seed |
+| `npm run db:reset` | Delete the local database (run `npm run db:seed` after) |
 
 Copy `.env.example` to `.env.local` for local settings. Never commit real secrets.
 
