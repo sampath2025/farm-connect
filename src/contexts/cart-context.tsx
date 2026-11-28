@@ -1,7 +1,8 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { createContext, useContext, ReactNode } from "react";
 import { Listing } from "@/types";
+import { usePersistentState } from "@/hooks/use-persistent-state";
 
 interface CartItem {
     listing: Listing;
@@ -18,23 +19,12 @@ interface CartContextType {
     getTotalPrice: () => number;
 }
 
+const EMPTY_CART: CartItem[] = [];
+
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export function CartProvider({ children }: { children: ReactNode }) {
-    const [items, setItems] = useState<CartItem[]>([]);
-
-    // Load cart from localStorage on mount
-    useEffect(() => {
-        const savedCart = localStorage.getItem("farmconnect-cart");
-        if (savedCart) {
-            setItems(JSON.parse(savedCart));
-        }
-    }, []);
-
-    // Save cart to localStorage whenever it changes
-    useEffect(() => {
-        localStorage.setItem("farmconnect-cart", JSON.stringify(items));
-    }, [items]);
+    const [items, setItems] = usePersistentState<CartItem[]>("farmconnect-cart", EMPTY_CART);
 
     const addToCart = (listing: Listing, quantity: number = 1) => {
         setItems((prev) => {

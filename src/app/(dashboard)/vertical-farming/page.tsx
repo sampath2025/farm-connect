@@ -151,7 +151,7 @@ export default function VerticalFarmingPage() {
             <div className="bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-950 dark:to-emerald-950 rounded-2xl p-8">
                 <h2 className="text-3xl font-bold mb-4 text-center">Ready to Start Vertical Farming?</h2>
                 <p className="text-center text-muted-foreground text-lg mb-6 max-w-2xl mx-auto">
-                    Whether you're a small-scale farmer or looking to scale up, vertical farming offers incredible opportunities
+                    Whether you&apos;re a small-scale farmer or looking to scale up, vertical farming offers incredible opportunities
                     for sustainable and profitable agriculture.
                 </p>
                 <div className="flex justify-center gap-4">
