@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { createContext, useContext, ReactNode } from "react";
+import { usePersistentState } from "@/hooks/use-persistent-state";
 import { Listing } from "@/types";
 import { MOCK_LISTINGS } from "@/lib/mock-data";
 
@@ -14,20 +15,7 @@ interface ListingsContextType {
 const ListingsContext = createContext<ListingsContextType | undefined>(undefined);
 
 export function ListingsProvider({ children }: { children: ReactNode }) {
-    const [listings, setListings] = useState<Listing[]>(MOCK_LISTINGS);
-
-    // Load listings from localStorage on mount
-    useEffect(() => {
-        const savedListings = localStorage.getItem("farmconnect-listings");
-        if (savedListings) {
-            setListings(JSON.parse(savedListings));
-        }
-    }, []);
-
-    // Save listings to localStorage whenever they change
-    useEffect(() => {
-        localStorage.setItem("farmconnect-listings", JSON.stringify(listings));
-    }, [listings]);
+    const [listings, setListings] = usePersistentState<Listing[]>("farmconnect-listings", MOCK_LISTINGS);
 
     const addListing = (listing: Omit<Listing, "id">) => {
         const newListing: Listing = {
