@@ -1,36 +1,64 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# FarmConnect
 
-## Getting Started
+A farm-to-table marketplace that connects farmers, restaurants and delivery partners. Farmers list their harvest and set a base price, restaurants browse and order, and a broker layer handles logistics and adds a transparent margin.
 
-First, run the development server:
+> **Status:** front-end prototype. Data comes from `src/lib/mock-data.ts` and is kept in the browser's `localStorage`. There is no backend, database or authentication yet. See the roadmap below.
+
+## Features today
+
+| Area | Route | What it does |
+| --- | --- | --- |
+| Landing | `/` | Product overview and calls to action |
+| Demo login | `/login` | Pick a role to open its dashboard (no real sign-in) |
+| Farmer | `/farmer` | Inventory of the farmer's listings and seasonal tips |
+| Restaurant | `/restaurant` | Marketplace of listings with add-to-cart |
+| Delivery partner | `/broker` | Orders, restaurant partners and route overview |
+| Vertical farming | `/vertical-farming` | Educational page on vertical farming |
+
+## Tech stack
+
+- [Next.js 16](https://nextjs.org) (App Router, Turbopack) and React 19
+- TypeScript
+- Tailwind CSS 4 with shadcn-style UI primitives (`class-variance-authority`, Radix Slot)
+- `lucide-react` icons and `sonner` toasts
+
+## Getting started
+
+Requires Node.js 20 or later.
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Script | Purpose |
+| --- | --- |
+| `npm run dev` | Start the dev server |
+| `npm run build` | Production build |
+| `npm run start` | Serve the production build |
+| `npm run lint` | Run ESLint |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Copy `.env.example` to `.env.local` for local settings. Never commit real secrets.
 
-## Learn More
+## Project structure
 
-To learn more about Next.js, take a look at the following resources:
+```
+src/
+  app/
+    (dashboard)/     role dashboards: farmer, restaurant, broker, vertical-farming
+    login/           demo role picker
+    page.tsx         landing page
+  components/        shared components and ui/ primitives
+  contexts/          cart and listings state (localStorage-backed)
+  lib/               mock data and utilities
+  types/             domain types: User, Product, Listing, Order
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Roadmap
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. **Phase 0, cleanup:** remove starter-template leftovers, real README.
+2. **Phase 1, real backend:** Postgres database, authentication with roles, server actions, tests and CI.
+3. **Phase 2, AI features:** Claude-powered listing generation, price suggestions, demand forecasting and buyer-farmer matching.
+4. **Phase 3, scale and polish:** payments, observability, performance and accessibility.
