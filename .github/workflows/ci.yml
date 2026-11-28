@@ -19,3 +19,35 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  # The deployed app runs on Postgres (Neon), so check migrations and seed data against a real one.
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: fc
+          POSTGRES_PASSWORD: fc
+          POSTGRES_DB: farmconnect
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U fc"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://fc:fc@localhost:5432/farmconnect
+      NEXT_PUBLIC_DEMO_MODE: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Apply migrations and demo data, as the Vercel build does
+        run: npm run db:deploy
+      - name: Run it again to check it is safe on an existing database
+        run: npm run db:deploy
+      - run: npm run build

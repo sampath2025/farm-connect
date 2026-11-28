@@ -69,6 +69,10 @@ Then open http://localhost:3000.
 
 Copy `.env.example` to `.env.local` for local settings. Never commit real secrets. Local development needs none of them. A production server must set `AUTH_SECRET` (for example `openssl rand -hex 32`) and `BETTER_AUTH_URL`.
 
+## Deploying
+
+The app deploys to Vercel with a Neon Postgres database, both on free plans. Setup takes about ten minutes; see [docs/deploy.md](docs/deploy.md). `GET /api/health` reports whether the deployed app can reach its database.
+
 ## Project structure
 
 ```
