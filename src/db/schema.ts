@@ -1,0 +1,301 @@
+import { relations, sql } from "drizzle-orm";
+import {
+    boolean,
+    check,
+    date,
+    index,
+    integer,
+    numeric,
+    pgEnum,
+    pgTable,
+    text,
+    timestamp,
+    uniqueIndex,
+} from "drizzle-orm/pg-core";
+
+// All money is stored as whole paise (₹1 = 100 paise) to avoid floating point errors.
+
+const id = () =>
+    text("id")
+        .primaryKey()
+        .$defaultFn(() => crypto.randomUUID());
+
+const timestamps = {
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+        .notNull()
+        .defaultNow()
+        .$onUpdate(() => new Date()),
+};
+
+// --- Enums ---
+
+export const userRole = pgEnum("user_role", ["farmer", "restaurant", "customer", "broker", "admin"]);
+export const productCategory = pgEnum("product_category", ["vegetable", "fruit", "herb", "grain", "other"]);
+export const productUnit = pgEnum("product_unit", ["kg", "g", "bunch", "case", "dozen", "box", "piece"]);
+export const listingStatus = pgEnum("listing_status", ["draft", "active", "sold_out", "expired"]);
+export const buyerType = pgEnum("buyer_type", ["restaurant", "household"]);
+export const orderStatus = pgEnum("order_status", [
+    "pending",
+    "confirmed",
+    "out_for_delivery",
+    "delivered",
+    "cancelled",
+]);
+export const paymentMethod = pgEnum("payment_method", ["cash_on_delivery", "online"]);
+export const paymentStatus = pgEnum("payment_status", ["unpaid", "paid", "refunded"]);
+export const deliveryStatus = pgEnum("delivery_status", [
+    "scheduled",
+    "picked_up",
+    "in_transit",
+    "delivered",
+    "failed",
+]);
+
+// --- People ---
+
+// Column names follow Better Auth's default `user` table so auth can plug in directly.
+export const users = pgTable("user", {
+    id: id(),
+    name: text("name").notNull(),
+    email: text("email").notNull().unique(),
+    emailVerified: boolean("email_verified").notNull().default(false),
+    image: text("image"),
+    role: userRole("role").notNull().default("customer"),
+    phone: text("phone"),
+    ...timestamps,
+});
+
+export const deliveryZones = pgTable("delivery_zone", {
+    id: id(),
+    name: text("name").notNull(),
+    city: text("city").notNull(),
+    pincodes: text("pincodes").array().notNull().default(sql`'{}'::text[]`),
+    // Fee charged on household orders; restaurant orders are delivered on the broker's bulk route.
+    deliveryFeePaise: integer("delivery_fee_paise").notNull().default(0),
+    freeDeliveryAbovePaise: integer("free_delivery_above_paise"),
+    ...timestamps,
+});
+
+export const addresses = pgTable(
+    "address",
+    {
+        id: id(),
+        userId: text("user_id")
+            .notNull()
+            .references(() => users.id, { onDelete: "cascade" }),
+        label: text("label").notNull().default("Home"),
+        line1: text("line1").notNull(),
+        line2: text("line2"),
+        city: text("city").notNull(),
+        state: text("state").notNull(),
+        pincode: text("pincode").notNull(),
+        latitude: numeric("latitude", { precision: 9, scale: 6 }),
+        longitude: numeric("longitude", { precision: 9, scale: 6 }),
+        zoneId: text("zone_id").references(() => deliveryZones.id),
+        ...timestamps,
+    },
+    (t) => [index("address_user_idx").on(t.userId)]
+);
+
+export const farms = pgTable(
+    "farm",
+    {
+        id: id(),
+        ownerId: text("owner_id")
+            .notNull()
+            .references(() => users.id, { onDelete: "cascade" }),
+        name: text("name").notNull(),
+        description: text("description"),
+        district: text("district").notNull(),
+        state: text("state").notNull(),
+        certifiedOrganic: boolean("certified_organic").notNull().default(false),
+        addressId: text("address_id").references(() => addresses.id),
+        ...timestamps,
+    },
+    (t) => [index("farm_owner_idx").on(t.ownerId)]
+);
+
+export const restaurants = pgTable(
+    "restaurant",
+    {
+        id: id(),
+        ownerId: text("owner_id")
+            .notNull()
+            .references(() => users.id, { onDelete: "cascade" }),
+        name: text("name").notNull(),
+        cuisine: text("cuisine"),
+        addressId: text("address_id").references(() => addresses.id),
+        ...timestamps,
+    },
+    (t) => [index("restaurant_owner_idx").on(t.ownerId)]
+);
+
+// --- Catalogue ---
+
+export const products = pgTable("product", {
+    id: id(),
+    name: text("name").notNull(),
+    category: productCategory("category").notNull(),
+    unit: productUnit("unit").notNull(),
+    seasonality: text("seasonality").array().notNull().default(sql`'{}'::text[]`),
+    imageUrl: text("image_url"),
+    ...timestamps,
+});
+
+export const listings = pgTable(
+    "listing",
+    {
+        id: id(),
+        farmId: text("farm_id")
+            .notNull()
+            .references(() => farms.id, { onDelete: "cascade" }),
+        productId: text("product_id")
+            .notNull()
+            .references(() => products.id),
+        title: text("title").notNull(),
+        description: text("description"),
+        quantityAvailable: integer("quantity_available").notNull(),
+        // Smallest quantity a buyer can order: bulk for restaurants, 1 for households.
+        minOrderRestaurant: integer("min_order_restaurant").notNull().default(1),
+        minOrderHousehold: integer("min_order_household").notNull().default(1),
+        basePricePaise: integer("base_price_paise").notNull(),
+        availableFrom: date("available_from", { mode: "string" }).notNull(),
+        status: listingStatus("status").notNull().default("active"),
+        ...timestamps,
+    },
+    (t) => [
+        index("listing_farm_idx").on(t.farmId),
+        index("listing_status_idx").on(t.status),
+        check("listing_quantity_non_negative", sql`${t.quantityAvailable} >= 0`),
+        check("listing_price_positive", sql`${t.basePricePaise} > 0`),
+    ]
+);
+
+// --- Orders and delivery ---
+
+export const deliverySlots = pgTable(
+    "delivery_slot",
+    {
+        id: id(),
+        zoneId: text("zone_id")
+            .notNull()
+            .references(() => deliveryZones.id, { onDelete: "cascade" }),
+        startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+        endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+        capacity: integer("capacity").notNull(),
+        booked: integer("booked").notNull().default(0),
+        ...timestamps,
+    },
+    (t) => [
+        index("delivery_slot_zone_idx").on(t.zoneId, t.startsAt),
+        check("delivery_slot_capacity", sql`${t.booked} <= ${t.capacity}`),
+    ]
+);
+
+export const orders = pgTable(
+    "order",
+    {
+        id: id(),
+        buyerId: text("buyer_id")
+            .notNull()
+            .references(() => users.id),
+        buyerType: buyerType("buyer_type").notNull(),
+        restaurantId: text("restaurant_id").references(() => restaurants.id),
+        deliveryAddressId: text("delivery_address_id")
+            .notNull()
+            .references(() => addresses.id),
+        deliverySlotId: text("delivery_slot_id").references(() => deliverySlots.id),
+        status: orderStatus("status").notNull().default("pending"),
+        subtotalPaise: integer("subtotal_paise").notNull(),
+        marginPaise: integer("margin_paise").notNull(),
+        deliveryFeePaise: integer("delivery_fee_paise").notNull().default(0),
+        totalPaise: integer("total_paise").notNull(),
+        paymentMethod: paymentMethod("payment_method").notNull().default("cash_on_delivery"),
+        paymentStatus: paymentStatus("payment_status").notNull().default("unpaid"),
+        notes: text("notes"),
+        ...timestamps,
+    },
+    (t) => [index("order_buyer_idx").on(t.buyerId), index("order_status_idx").on(t.status)]
+);
+
+export const orderItems = pgTable(
+    "order_item",
+    {
+        id: id(),
+        orderId: text("order_id")
+            .notNull()
+            .references(() => orders.id, { onDelete: "cascade" }),
+        listingId: text("listing_id")
+            .notNull()
+            .references(() => listings.id),
+        quantity: integer("quantity").notNull(),
+        basePricePaise: integer("base_price_paise").notNull(),
+        unitPricePaise: integer("unit_price_paise").notNull(),
+    },
+    (t) => [index("order_item_order_idx").on(t.orderId), check("order_item_quantity_positive", sql`${t.quantity} > 0`)]
+);
+
+export const deliveries = pgTable(
+    "delivery",
+    {
+        id: id(),
+        orderId: text("order_id")
+            .notNull()
+            .references(() => orders.id, { onDelete: "cascade" }),
+        brokerId: text("broker_id").references(() => users.id),
+        status: deliveryStatus("status").notNull().default("scheduled"),
+        pickedUpAt: timestamp("picked_up_at", { withTimezone: true }),
+        deliveredAt: timestamp("delivered_at", { withTimezone: true }),
+        ...timestamps,
+    },
+    (t) => [uniqueIndex("delivery_order_idx").on(t.orderId), index("delivery_broker_idx").on(t.brokerId)]
+);
+
+// --- Relations ---
+
+export const usersRelations = relations(users, ({ many }) => ({
+    addresses: many(addresses),
+    farms: many(farms),
+    restaurants: many(restaurants),
+    orders: many(orders),
+}));
+
+export const addressesRelations = relations(addresses, ({ one }) => ({
+    user: one(users, { fields: [addresses.userId], references: [users.id] }),
+    zone: one(deliveryZones, { fields: [addresses.zoneId], references: [deliveryZones.id] }),
+}));
+
+export const farmsRelations = relations(farms, ({ one, many }) => ({
+    owner: one(users, { fields: [farms.ownerId], references: [users.id] }),
+    listings: many(listings),
+}));
+
+export const restaurantsRelations = relations(restaurants, ({ one }) => ({
+    owner: one(users, { fields: [restaurants.ownerId], references: [users.id] }),
+    address: one(addresses, { fields: [restaurants.addressId], references: [addresses.id] }),
+}));
+
+export const listingsRelations = relations(listings, ({ one }) => ({
+    farm: one(farms, { fields: [listings.farmId], references: [farms.id] }),
+    product: one(products, { fields: [listings.productId], references: [products.id] }),
+}));
+
+export const ordersRelations = relations(orders, ({ one, many }) => ({
+    buyer: one(users, { fields: [orders.buyerId], references: [users.id] }),
+    restaurant: one(restaurants, { fields: [orders.restaurantId], references: [restaurants.id] }),
+    deliveryAddress: one(addresses, { fields: [orders.deliveryAddressId], references: [addresses.id] }),
+    deliverySlot: one(deliverySlots, { fields: [orders.deliverySlotId], references: [deliverySlots.id] }),
+    items: many(orderItems),
+    delivery: one(deliveries, { fields: [orders.id], references: [deliveries.orderId] }),
+}));
+
+export const orderItemsRelations = relations(orderItems, ({ one }) => ({
+    order: one(orders, { fields: [orderItems.orderId], references: [orders.id] }),
+    listing: one(listings, { fields: [orderItems.listingId], references: [listings.id] }),
+}));
+
+export const deliveriesRelations = relations(deliveries, ({ one }) => ({
+    order: one(orders, { fields: [deliveries.orderId], references: [orders.id] }),
+    broker: one(users, { fields: [deliveries.brokerId], references: [users.id] }),
+}));
