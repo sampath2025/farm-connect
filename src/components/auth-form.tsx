@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 import { homeFor, ROLE_LABELS, SELF_SIGNUP_ROLES } from "@/lib/roles";
 
-// Seeded by `npm run db:seed`. Shown only in development.
+// Seeded by `npm run db:seed`. Shown in development, and on a deployed demo with NEXT_PUBLIC_DEMO_MODE=true.
+const SHOW_DEMO_ACCOUNTS = process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 const DEMO_ACCOUNTS = [
     { label: "Farmer", email: "kisan@example.com" },
     { label: "Restaurant", email: "chef@example.com" },
@@ -102,7 +103,7 @@ export function AuthForm({ next }: { next: string | null }) {
                 </Button>
             </form>
 
-            {process.env.NODE_ENV !== "production" && mode === "sign-in" && (
+            {SHOW_DEMO_ACCOUNTS && mode === "sign-in" && (
                 <div className="rounded-xl border bg-card p-4 text-sm">
                     <p className="font-medium mb-2">Demo accounts</p>
                     <div className="grid grid-cols-2 gap-2">

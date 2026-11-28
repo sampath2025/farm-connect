@@ -19,11 +19,29 @@ function resolveSecret() {
     return undefined;
 }
 
+/** On Vercel the app's own URL is known, so BETTER_AUTH_URL only needs setting for a custom domain. */
+function resolveBaseUrl() {
+    if (process.env.BETTER_AUTH_URL) return process.env.BETTER_AUTH_URL;
+    if (process.env.VERCEL_ENV === "production" && process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+        return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
+    }
+    if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
+    return undefined;
+}
+
+/** A Vercel deployment answers on its own URL, its branch URL and the production URL. */
+function vercelOrigins() {
+    return [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL]
+        .filter((host): host is string => Boolean(host))
+        .map((host) => `https://${host}`);
+}
+
 export function createAuth(db: Database, options: { nextCookies?: boolean; secret?: string } = {}) {
     return betterAuth({
         appName: "FarmConnect",
         secret: options.secret ?? resolveSecret(),
-        baseURL: process.env.BETTER_AUTH_URL,
+        baseURL: resolveBaseUrl(),
+        trustedOrigins: vercelOrigins(),
         database: drizzleAdapter(db, { provider: "pg", schema, usePlural: true }),
         emailAndPassword: { enabled: true, minPasswordLength: 8 },
         user: {

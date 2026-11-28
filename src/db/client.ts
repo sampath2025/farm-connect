@@ -31,8 +31,19 @@ const migrationsFolder = path.join(process.cwd(), "drizzle");
 export function openDatabase(options: { url?: string; dataDir?: string } = {}): DbHandle {
     const url = options.url ?? process.env.DATABASE_URL;
 
+    if (!url && process.env.VERCEL) {
+        // Vercel's filesystem is read-only and short-lived, so the embedded database can't work there.
+        throw new Error("DATABASE_URL is not set. Connect the Neon database to this Vercel project (see docs/deploy.md).");
+    }
+
     if (url) {
-        const pool = new Pool({ connectionString: url });
+        const pool = new Pool({
+            connectionString: url,
+            // Serverless functions each hold their own pool, so keep it small and use Neon's pooled URL.
+            max: Number(process.env.DATABASE_POOL_MAX ?? (process.env.VERCEL ? 3 : 10)),
+            idleTimeoutMillis: 10_000,
+            connectionTimeoutMillis: 10_000,
+        });
         const db = drizzleNodePg(pool, { schema, casing: "snake_case" });
         return {
             db: db as unknown as Database,

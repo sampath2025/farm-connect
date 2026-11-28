@@ -13,7 +13,9 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/db.ts migrate",
     "db:seed": "tsx scripts/db.ts seed",
-    "db:reset": "tsx scripts/db.ts reset"
+    "db:reset": "tsx scripts/db.ts reset",
+    "db:deploy": "tsx scripts/db.ts deploy",
+    "vercel-build": "npm run db:deploy && next build"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.1",
