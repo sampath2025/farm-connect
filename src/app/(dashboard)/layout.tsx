@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Leaf, LayoutDashboard, ShoppingBasket, Truck, Settings, LogOut, Sprout } from "lucide-react";
+import { Leaf, LayoutDashboard, ShoppingBasket, Truck, Settings, Sprout } from "lucide-react";
+import { SignOutButton } from "@/components/sign-out-button";
+import { authClient } from "@/lib/auth-client";
 import { CartProvider } from "@/contexts/cart-context";
 import { ListingsProvider } from "@/contexts/listings-context";
 
@@ -10,6 +12,9 @@ export default function DashboardLayout({
 }: {
     children: React.ReactNode;
 }) {
+    const { data: session } = authClient.useSession();
+    const initial = session?.user.name?.trim().charAt(0).toUpperCase();
+
     return (
         <CartProvider>
             <ListingsProvider>
@@ -25,7 +30,7 @@ export default function DashboardLayout({
 
                         <nav className="flex-1 p-4 space-y-1">
                             <div className="px-2 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                                Dashboards (Demo)
+                                Dashboards
                             </div>
                             <Link href="/farmer" className="flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">
                                 <LayoutDashboard className="h-4 w-4" />
@@ -58,10 +63,7 @@ export default function DashboardLayout({
                         </nav>
 
                         <div className="p-4 border-t">
-                            <Link href="/" className="flex items-center gap-3 px-3 py-2 text-sm font-medium text-destructive hover:bg-destructive/10 rounded-md transition-colors">
-                                <LogOut className="h-4 w-4" />
-                                Sign Out
-                            </Link>
+                            <SignOutButton />
                         </div>
                     </aside>
 
@@ -75,7 +77,15 @@ export default function DashboardLayout({
                                 </Link>
                                 <h1 className="font-semibold text-base md:text-lg hidden md:block">Dashboard</h1>
                             </div>
-                            <div className="h-8 w-8 rounded-full bg-primary/20 border border-primary/30" />
+                            <div className="flex items-center gap-3">
+                                {session && <span className="hidden sm:block text-sm text-muted-foreground">{session.user.name}</span>}
+                                <div
+                                    className="h-8 w-8 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center text-sm font-semibold text-primary"
+                                    aria-hidden
+                                >
+                                    {initial}
+                                </div>
+                            </div>
                         </header>
                         <div className="p-4 md:p-6 max-w-7xl mx-auto w-full">
                             {children}

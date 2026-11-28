@@ -2,14 +2,14 @@
 
 A farm-to-table marketplace that connects farmers with restaurants and households. Farmers list their harvest and set a base price, restaurants order in bulk, households order for home delivery in a chosen slot, and a delivery partner layer handles logistics and adds a transparent margin.
 
-> **Status:** Phase 1 in progress. A Postgres data layer with orders, stock, delivery zones and slots is in place and the restaurant marketplace reads from it. Sign-in and the other dashboards are next. See the roadmap below.
+> **Status:** Phase 1 in progress. A Postgres data layer with orders, stock, delivery zones and slots is in place, sign-in with roles guards each dashboard, and the restaurant marketplace reads from the database. Wiring the farmer, delivery and checkout screens is next. See the roadmap below.
 
 ## Features today
 
 | Area | Route | What it does |
 | --- | --- | --- |
 | Landing | `/` | Product overview and calls to action |
-| Demo login | `/login` | Pick a role to open its dashboard (no real sign-in) |
+| Sign in | `/login` | Email and password sign-in and sign-up as a farmer, restaurant or home delivery customer |
 | Farmer | `/farmer` | Inventory of the farmer's listings and seasonal tips |
 | Restaurant | `/restaurant` | Live marketplace from the database with add-to-cart |
 | Delivery partner | `/broker` | Orders, restaurant partners and route overview |
@@ -22,6 +22,7 @@ A farm-to-table marketplace that connects farmers with restaurants and household
 - Tailwind CSS 4 with shadcn-style UI primitives (`class-variance-authority`, Radix Slot)
 - `lucide-react` icons and `sonner` toasts
 - Postgres with [Drizzle ORM](https://orm.drizzle.team); [PGlite](https://pglite.dev) runs it in-process for local development and tests
+- [Better Auth](https://www.better-auth.com) for email sign-in, sessions and roles
 - `zod` validation and `vitest` tests
 
 ## Getting started
@@ -36,6 +37,19 @@ npm run dev
 ```
 
 No database server is needed locally. Set `DATABASE_URL` to use a real Postgres instead.
+
+Every demo account signs in with the password `farmconnect-demo`, and the sign-in page has buttons that fill them in:
+
+| Role | Email |
+| --- | --- |
+| Farmer | `kisan@example.com`, `harvest@example.com` |
+| Restaurant | `chef@example.com`, `curry@example.com`, `tandoor@example.com` |
+| Delivery partner | `broker@example.com` |
+| Home delivery customer | `priya@example.com`, `arjun@example.com` |
+
+Dashboards check the signed-in role on the server: a farmer who opens `/broker` is sent back to `/farmer`. Anyone can sign up as a farmer, restaurant or customer; delivery partner and admin accounts can't be self-assigned.
+
+If you set up the database before sign-in existed, run `npm run db:reset && npm run db:seed` once.
 
 Then open http://localhost:3000.
 
@@ -52,7 +66,7 @@ Then open http://localhost:3000.
 | `npm run db:seed` | Add demo data (skipped if data exists) |
 | `npm run db:reset` | Delete the local database (run `npm run db:seed` after) |
 
-Copy `.env.example` to `.env.local` for local settings. Never commit real secrets.
+Copy `.env.example` to `.env.local` for local settings. Never commit real secrets. Local development needs none of them. A production server must set `AUTH_SECRET` (for example `openssl rand -hex 32`) and `BETTER_AUTH_URL`.
 
 ## Project structure
 
@@ -60,11 +74,12 @@ Copy `.env.example` to `.env.local` for local settings. Never commit real secret
 src/
   app/
     (dashboard)/     role dashboards: farmer, restaurant, broker, vertical-farming
-    login/           demo role picker
+    api/auth/        Better Auth endpoints
+    login/           sign-in and sign-up
     page.tsx         landing page
   components/        shared components and ui/ primitives
   db/                schema, database client and seed data
-  server/            orders, listings and delivery logic (server only)
+  server/            auth, sessions, orders, listings and delivery logic (server only)
   contexts/          cart and listings state (localStorage-backed)
   lib/               pricing, mock data and utilities
   types/             domain types: User, Product, Listing, Order
@@ -73,6 +88,6 @@ src/
 ## Roadmap
 
 1. **Phase 0, cleanup:** remove starter-template leftovers, real README.
-2. **Phase 1, real backend:** Postgres data model for restaurants and home delivery (done), authentication with roles, server actions, tests and CI.
+2. **Phase 1, real backend:** Postgres data model for restaurants and home delivery (done), sign-in with roles (done), server actions for every dashboard, tests and CI.
 3. **Phase 2, AI features:** Claude-powered listing generation, price suggestions, demand forecasting and buyer-farmer matching.
 4. **Phase 3, scale and polish:** payments, observability, performance and accessibility.

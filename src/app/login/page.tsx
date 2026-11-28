@@ -1,8 +1,20 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { ArrowLeft, Leaf } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Leaf, Store, Truck, ArrowLeft } from "lucide-react";
+import { AuthForm } from "@/components/auth-form";
+import { homeFor, safeNextPath } from "@/lib/roles";
+import { getCurrentUser } from "@/server/session";
 
-export default function LoginPage() {
+export const dynamic = "force-dynamic";
+
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+    const { next } = await searchParams;
+    const nextPath = safeNextPath(next);
+
+    const user = await getCurrentUser();
+    if (user) redirect(nextPath ?? homeFor(user.role ?? "customer"));
+
     return (
         <div className="min-h-screen flex flex-col items-center justify-center bg-muted/30 p-4">
             <div className="mb-8 text-center">
@@ -10,54 +22,12 @@ export default function LoginPage() {
                     <Leaf className="h-8 w-8" />
                     <span>FarmConnect</span>
                 </Link>
-                <p className="text-muted-foreground">Select a role to view the demo dashboard</p>
+                <p className="text-muted-foreground">Sign in or create an account</p>
             </div>
 
-            <div className="grid gap-6 w-full max-w-4xl md:grid-cols-3">
-                {/* Farmer Login */}
-                <div className="bg-card p-8 rounded-xl shadow-sm border text-center hover:border-primary/50 transition-colors">
-                    <div className="h-16 w-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-6 text-primary">
-                        <Leaf className="h-8 w-8" />
-                    </div>
-                    <h3 className="text-xl font-bold mb-2">Farmer</h3>
-                    <p className="text-sm text-muted-foreground mb-6">
-                        Manage inventory & orders
-                    </p>
-                    <Link href="/farmer">
-                        <Button className="w-full">Login as Farmer</Button>
-                    </Link>
-                </div>
+            <AuthForm next={nextPath} />
 
-                {/* Restaurant Login */}
-                <div className="bg-card p-8 rounded-xl shadow-sm border text-center hover:border-accent/50 transition-colors">
-                    <div className="h-16 w-16 bg-accent/10 rounded-full flex items-center justify-center mx-auto mb-6 text-accent">
-                        <Store className="h-8 w-8" />
-                    </div>
-                    <h3 className="text-xl font-bold mb-2">Restaurant</h3>
-                    <p className="text-sm text-muted-foreground mb-6">
-                        Browse marketplace & buy
-                    </p>
-                    <Link href="/restaurant">
-                        <Button className="w-full" variant="outline">Login as Restaurant</Button>
-                    </Link>
-                </div>
-
-                {/* Broker Login */}
-                <div className="bg-card p-8 rounded-xl shadow-sm border text-center hover:border-blue-500/50 transition-colors">
-                    <div className="h-16 w-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-6 text-blue-600">
-                        <Truck className="h-8 w-8" />
-                    </div>
-                    <h3 className="text-xl font-bold mb-2">Broker</h3>
-                    <p className="text-sm text-muted-foreground mb-6">
-                        Manage logistics & pricing
-                    </p>
-                    <Link href="/broker">
-                        <Button className="w-full" variant="secondary">Login as Broker</Button>
-                    </Link>
-                </div>
-            </div>
-
-            <div className="mt-12">
+            <div className="mt-8">
                 <Link href="/">
                     <Button variant="ghost" className="gap-2 text-muted-foreground">
                         <ArrowLeft className="h-4 w-4" /> Back to Home
