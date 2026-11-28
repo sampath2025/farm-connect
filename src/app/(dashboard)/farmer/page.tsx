@@ -1,98 +1,154 @@
-"use client";
-
-import { InteractiveButton } from "@/components/interactive-button";
-import { MOCK_PRODUCTS } from "@/lib/mock-data";
-import { Plus, Package } from "lucide-react";
 import Image from "next/image";
-import { useListings } from "@/contexts/listings-context";
+import { Package, ClipboardList } from "lucide-react";
+import { FarmSetupForm, ListingActions, NewListingForm } from "@/components/farmer/forms";
+import { StatusBadge } from "@/components/orders/status-badge";
+import { shortOrderId } from "@/components/orders/orders-list";
+import { db } from "@/db";
+import { formatPaise } from "@/lib/pricing";
+import { getListingsForFarmer, getProducts } from "@/server/listings";
+import { getOrdersForFarmer } from "@/server/orders";
+import { getFarmsForOwner } from "@/server/profile";
+import { requireRole } from "@/server/session";
 
-export default function FarmerPage() {
-    const { listings } = useListings();
+export const dynamic = "force-dynamic";
+
+const OPEN = new Set(["pending", "confirmed", "out_for_delivery"]);
+const LISTING_STATUS: Record<string, string> = { active: "Active", sold_out: "Sold out", draft: "Draft", expired: "Archived" };
+const dateFormat = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
+
+export default async function FarmerPage() {
+    const user = await requireRole(["farmer"], "/farmer");
+    const farms = await getFarmsForOwner(db, user.id);
+
+    if (farms.length === 0) {
+        return (
+            <div className="space-y-6">
+                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Welcome, {user.name}</h2>
+                <FarmSetupForm />
+            </div>
+        );
+    }
+
+    const [rows, products, orders] = await Promise.all([
+        getListingsForFarmer(db, user.id),
+        getProducts(db),
+        getOrdersForFarmer(db, user.id),
+    ]);
+
+    // What the farmer earns is their base price; the margin and delivery fee go to the delivery partner.
+    const earnings = (lines: (typeof orders)[number]["lines"]) =>
+        lines.reduce((sum, { item }) => sum + item.basePricePaise * item.quantity, 0);
+    const now = new Date();
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const revenueThisMonth = orders
+        .filter(({ order }) => order.status === "delivered" && order.updatedAt >= monthStart)
+        .reduce((sum, { lines }) => sum + earnings(lines), 0);
+    const openOrders = orders.filter(({ order }) => OPEN.has(order.status));
+    const activeListings = rows.filter(({ listing }) => listing.status === "active").length;
 
     return (
         <div className="grid lg:grid-cols-[1fr_320px] gap-6">
-            {/* Main Content */}
-            <div className="space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-6 min-w-0">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                     <div>
-                        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Farmer Overview</h2>
-                        <p className="text-sm sm:text-base text-muted-foreground">Manage your inventory and view incoming orders.</p>
+                        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">{farms[0].name}</h2>
+                        <p className="text-sm sm:text-base text-muted-foreground">Manage your inventory and see incoming orders.</p>
                     </div>
-                    <InteractiveButton className="gap-2 w-full sm:w-auto" actionName="Add Listing" toastMessage="Opening listing editor...">
-                        <Plus className="h-4 w-4" /> <span className="hidden sm:inline">Add Listing</span><span className="sm:hidden">Add</span>
-                    </InteractiveButton>
+                    <NewListingForm farms={farms.map((f) => ({ id: f.id, name: f.name }))} products={products.map((p) => ({ id: p.id, name: p.name, unit: p.unit }))} />
                 </div>
 
-                {/* Stats */}
                 <div className="grid gap-4 md:grid-cols-3">
                     <div className="p-6 rounded-xl border bg-card shadow-sm">
-                        <div className="text-sm font-medium text-muted-foreground">Active Listings</div>
-                        <div className="text-2xl font-bold mt-2">{listings.length}</div>
+                        <div className="text-sm font-medium text-muted-foreground">Active listings</div>
+                        <div className="text-2xl font-bold mt-2">{activeListings}</div>
                     </div>
                     <div className="p-6 rounded-xl border bg-card shadow-sm">
-                        <div className="text-sm font-medium text-muted-foreground">Pending Orders</div>
-                        <div className="text-2xl font-bold mt-2">1</div>
+                        <div className="text-sm font-medium text-muted-foreground">Open orders</div>
+                        <div className="text-2xl font-bold mt-2">{openOrders.length}</div>
                     </div>
                     <div className="p-6 rounded-xl border bg-card shadow-sm">
-                        <div className="text-sm font-medium text-muted-foreground">Total Revenue (Mo)</div>
-                        <div className="text-2xl font-bold mt-2">₹1,240.00</div>
+                        <div className="text-sm font-medium text-muted-foreground">Delivered this month</div>
+                        <div className="text-2xl font-bold mt-2">{formatPaise(revenueThisMonth)}</div>
                     </div>
                 </div>
 
-                {/* Inventory Table */}
                 <div className="border rounded-xl bg-card shadow-sm overflow-hidden">
-                    <div className="p-6 border-b flex items-center justify-between">
+                    <div className="p-6 border-b">
                         <h3 className="font-semibold flex items-center gap-2">
-                            <Package className="h-5 w-5 text-primary" /> Current Inventory
+                            <Package className="h-5 w-5 text-primary" /> Inventory
                         </h3>
                     </div>
                     <div className="relative w-full overflow-auto">
-                        <table className="w-full caption-bottom text-sm text-left">
-                            <thead className="[&_tr]:border-b">
-                                <tr className="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
-                                    <th className="h-12 px-4 align-middle font-medium text-muted-foreground">Product</th>
-                                    <th className="h-12 px-4 align-middle font-medium text-muted-foreground">Quantity</th>
-                                    <th className="h-12 px-4 align-middle font-medium text-muted-foreground">Base Price</th>
-                                    <th className="h-12 px-4 align-middle font-medium text-muted-foreground">Available Date</th>
-                                    <th className="h-12 px-4 align-middle font-medium text-muted-foreground">Status</th>
-                                    <th className="h-12 px-4 align-middle font-medium text-muted-foreground text-right">Actions</th>
+                        <table className="w-full text-sm text-left">
+                            <thead>
+                                <tr className="border-b">
+                                    <th className="h-12 px-4 font-medium text-muted-foreground">Product</th>
+                                    <th className="h-12 px-4 font-medium text-muted-foreground">Quantity</th>
+                                    <th className="h-12 px-4 font-medium text-muted-foreground">Your price</th>
+                                    <th className="h-12 px-4 font-medium text-muted-foreground">Available</th>
+                                    <th className="h-12 px-4 font-medium text-muted-foreground">Status</th>
+                                    <th className="h-12 px-4 font-medium text-muted-foreground text-right">Actions</th>
                                 </tr>
                             </thead>
-                            <tbody className="[&_tr:last-child]:border-0">
-                                {listings.map((listing) => {
-                                    const product = MOCK_PRODUCTS.find(p => p.id === listing.productId);
-                                    return (
-                                        <tr key={listing.id} className="border-b transition-colors hover:bg-muted/50">
-                                            <td className="p-4 align-middle font-medium">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="relative w-10 h-10 rounded-md overflow-hidden bg-muted flex-shrink-0">
-                                                        <Image
-                                                            src={product?.imageUrl || ""}
-                                                            alt={listing.productName}
-                                                            fill
-                                                            className="object-cover"
-                                                        />
-                                                    </div>
-                                                    <span>{listing.productName}</span>
+                            <tbody>
+                                {rows.map(({ listing, product }) => (
+                                    <tr key={listing.id} className="border-b last:border-0 hover:bg-muted/50">
+                                        <td className="p-4 font-medium">
+                                            <div className="flex items-center gap-3">
+                                                <div className="relative w-10 h-10 rounded-md overflow-hidden bg-muted flex-shrink-0">
+                                                    {product.imageUrl && <Image src={product.imageUrl} alt="" fill sizes="40px" className="object-cover" />}
                                                 </div>
-                                            </td>
-                                            <td className="p-4 align-middle">{listing.quantity} {product?.unit}</td>
-                                            <td className="p-4 align-middle">₹{listing.basePrice.toFixed(2)}</td>
-                                            <td className="p-4 align-middle">{listing.availableDate}</td>
-                                            <td className="p-4 align-middle">
-                                                <span className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80">
-                                                    {listing.status}
-                                                </span>
-                                            </td>
-                                            <td className="p-4 align-middle text-right">
-                                                <InteractiveButton variant="ghost" size="sm" actionName="Edit Listing" toastMessage={`Editing ${listing.productName}...`}>Edit</InteractiveButton>
-                                            </td>
-                                        </tr>
-                                    );
-                                })}
+                                                <span>{listing.title}</span>
+                                            </div>
+                                        </td>
+                                        <td className="p-4">
+                                            {listing.quantityAvailable} {product.unit}
+                                        </td>
+                                        <td className="p-4">{formatPaise(listing.basePricePaise)}</td>
+                                        <td className="p-4">{dateFormat.format(new Date(listing.availableFrom))}</td>
+                                        <td className="p-4">
+                                            <span className="inline-flex rounded-full bg-secondary px-2.5 py-0.5 text-xs font-semibold text-secondary-foreground">
+                                                {LISTING_STATUS[listing.status] ?? listing.status}
+                                            </span>
+                                        </td>
+                                        <td className="p-4 text-right">
+                                            <ListingActions listing={listing} />
+                                        </td>
+                                    </tr>
+                                ))}
                             </tbody>
                         </table>
                     </div>
+                </div>
+
+                <div className="border rounded-xl bg-card shadow-sm">
+                    <div className="p-6 border-b">
+                        <h3 className="font-semibold flex items-center gap-2">
+                            <ClipboardList className="h-5 w-5 text-primary" /> Orders with your produce
+                        </h3>
+                    </div>
+                    {orders.length === 0 ? (
+                        <p className="p-6 text-sm text-muted-foreground">No orders yet. They show up here as soon as a buyer orders.</p>
+                    ) : (
+                        <ul className="divide-y">
+                            {orders.slice(0, 20).map(({ order, lines }) => (
+                                <li key={order.id} className="p-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+                                    <div>
+                                        <div className="font-medium">
+                                            #{shortOrderId(order.id)} · {order.buyerType === "restaurant" ? "Restaurant" : "Home delivery"}
+                                        </div>
+                                        <div className="text-muted-foreground">
+                                            {lines.map(({ item, listing }) => `${listing.title} × ${item.quantity}`).join(", ")}
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center gap-3">
+                                        <span className="font-semibold tabular-nums">{formatPaise(earnings(lines))}</span>
+                                        <StatusBadge status={order.status} />
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
                 </div>
             </div>
 

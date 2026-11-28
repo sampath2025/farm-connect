@@ -23,7 +23,7 @@ export function homeFor(role: string): string {
         case "admin":
             return "/broker";
         default:
-            return "/";
+            return "/shop";
     }
 }
 

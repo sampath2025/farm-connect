@@ -1,88 +1,70 @@
 "use client";
 
-import { createContext, useContext, ReactNode } from "react";
-import { Listing } from "@/types";
+import { createContext, useContext, type ReactNode } from "react";
 import { usePersistentState } from "@/hooks/use-persistent-state";
 
-interface CartItem {
-    listing: Listing;
+/** What the cart remembers about a listing. Prices here are for display; the server prices the order. */
+export interface CartListing {
+    listingId: string;
+    title: string;
+    unit: string;
+    imageUrl: string | null;
+    pricePaise: number;
+    minOrder: number;
+    quantityAvailable: number;
+}
+
+export interface CartItem extends CartListing {
     quantity: number;
 }
 
 interface CartContextType {
     items: CartItem[];
-    addToCart: (listing: Listing, quantity?: number) => void;
+    addToCart: (listing: CartListing, quantity?: number) => void;
     removeFromCart: (listingId: string) => void;
     updateQuantity: (listingId: string, quantity: number) => void;
     clearCart: () => void;
-    getTotalItems: () => number;
-    getTotalPrice: () => number;
+    totalItems: number;
+    subtotalPaise: number;
 }
 
 const EMPTY_CART: CartItem[] = [];
-
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
-export function CartProvider({ children }: { children: ReactNode }) {
-    const [items, setItems] = usePersistentState<CartItem[]>("farmconnect-cart", EMPTY_CART);
+function clamp(quantity: number, item: CartListing) {
+    return Math.min(Math.max(quantity, item.minOrder), item.quantityAvailable);
+}
 
-    const addToCart = (listing: Listing, quantity: number = 1) => {
+/** One cart per buyer type, since restaurants and households see different prices and minimums. */
+export function CartProvider({ storageKey, children }: { storageKey: string; children: ReactNode }) {
+    const [items, setItems] = usePersistentState<CartItem[]>(storageKey, EMPTY_CART);
+
+    const addToCart = (listing: CartListing, quantity = listing.minOrder) => {
         setItems((prev) => {
-            const existing = prev.find((item) => item.listing.id === listing.id);
+            const existing = prev.find((item) => item.listingId === listing.listingId);
             if (existing) {
                 return prev.map((item) =>
-                    item.listing.id === listing.id
-                        ? { ...item, quantity: item.quantity + quantity }
-                        : item
+                    item.listingId === listing.listingId ? { ...listing, quantity: clamp(item.quantity + quantity, listing) } : item
                 );
             }
-            return [...prev, { listing, quantity }];
+            return [...prev, { ...listing, quantity: clamp(quantity, listing) }];
         });
     };
 
-    const removeFromCart = (listingId: string) => {
-        setItems((prev) => prev.filter((item) => item.listing.id !== listingId));
-    };
+    const removeFromCart = (listingId: string) => setItems((prev) => prev.filter((item) => item.listingId !== listingId));
 
-    const updateQuantity = (listingId: string, quantity: number) => {
-        if (quantity <= 0) {
-            removeFromCart(listingId);
-            return;
-        }
+    const updateQuantity = (listingId: string, quantity: number) =>
         setItems((prev) =>
-            prev.map((item) =>
-                item.listing.id === listingId ? { ...item, quantity } : item
-            )
+            prev.map((item) => (item.listingId === listingId ? { ...item, quantity: clamp(quantity, item) } : item))
         );
-    };
 
-    const clearCart = () => {
-        setItems([]);
-    };
+    const clearCart = () => setItems([]);
 
-    const getTotalItems = () => {
-        return items.reduce((sum, item) => sum + item.quantity, 0);
-    };
-
-    const getTotalPrice = () => {
-        return items.reduce(
-            (sum, item) => sum + item.listing.basePrice * 1.15 * item.quantity,
-            0
-        );
-    };
+    const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
+    const subtotalPaise = items.reduce((sum, item) => sum + item.pricePaise * item.quantity, 0);
 
     return (
-        <CartContext.Provider
-            value={{
-                items,
-                addToCart,
-                removeFromCart,
-                updateQuantity,
-                clearCart,
-                getTotalItems,
-                getTotalPrice,
-            }}
-        >
+        <CartContext.Provider value={{ items, addToCart, removeFromCart, updateQuantity, clearCart, totalItems, subtotalPaise }}>
             {children}
         </CartContext.Provider>
     );
@@ -90,8 +72,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
 export function useCart() {
     const context = useContext(CartContext);
-    if (!context) {
-        throw new Error("useCart must be used within a CartProvider");
-    }
+    if (!context) throw new Error("useCart must be used within a CartProvider");
     return context;
 }
