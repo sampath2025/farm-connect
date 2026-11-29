@@ -1,39 +1,28 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
 import { useState } from "react";
-import { useCart } from "@/contexts/cart-context";
-import { Listing } from "@/types";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { useCart, type CartListing } from "@/contexts/cart-context";
 
-interface AddToCartButtonProps {
-    listing: Listing;
-}
-
-export function AddToCartButton({ listing }: AddToCartButtonProps) {
+export function AddToCartButton({ listing }: { listing: CartListing }) {
     const [added, setAdded] = useState(false);
     const { addToCart } = useCart();
-
-    const handleClick = () => {
-        if (!listing || !listing.id) {
-            toast.error("Unable to add item to cart");
-            return;
-        }
-
-        addToCart(listing, 1);
-        setAdded(true);
-        toast.success(`Added ${listing.productName} to cart!`);
-        setTimeout(() => setAdded(false), 2000);
-    };
+    const soldOut = listing.quantityAvailable < listing.minOrder;
 
     return (
         <Button
             className="w-full transition-all"
-            onClick={handleClick}
             variant={added ? "secondary" : "default"}
-            disabled={!listing || !listing.id}
+            disabled={soldOut}
+            onClick={() => {
+                addToCart(listing);
+                setAdded(true);
+                toast.success(`Added ${listing.minOrder} ${listing.unit} of ${listing.title}`);
+                setTimeout(() => setAdded(false), 2000);
+            }}
         >
-            {added ? "Added!" : "Add to Order"}
+            {soldOut ? "Sold out" : added ? "Added!" : "Add to order"}
         </Button>
     );
 }

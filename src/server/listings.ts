@@ -83,7 +83,7 @@ export const listingInputSchema = z.object({
     productId: z.string().min(1),
     title: z.string().trim().min(3).max(120),
     description: z.string().trim().max(2000).optional(),
-    quantityAvailable: z.number().int().positive(),
+    quantityAvailable: z.number().int().nonnegative(),
     minOrderRestaurant: z.number().int().positive().default(1),
     minOrderHousehold: z.number().int().positive().default(1),
     basePricePaise: z.number().int().positive(),
@@ -126,7 +126,12 @@ export async function updateListing(db: Database, farmerId: string, listingId: s
 
     const data = listingInputSchema.partial().parse(input);
     const quantity = data.quantityAvailable ?? existing.quantityAvailable;
-    const status = existing.status === "sold_out" && quantity > 0 ? "active" : existing.status;
+    const status =
+        quantity === 0 && existing.status === "active"
+            ? "sold_out"
+            : quantity > 0 && existing.status === "sold_out"
+              ? "active"
+              : existing.status;
 
     const [updated] = await db
         .update(listings)
@@ -144,3 +149,8 @@ export async function archiveListing(db: Database, farmerId: string, listingId: 
     const [updated] = await db.update(listings).set({ status: "expired" }).where(eq(listings.id, listingId)).returning();
     return updated;
 }
+
+export async function getProducts(db: Database) {
+    return db.select().from(products).orderBy(asc(products.name));
+}
+

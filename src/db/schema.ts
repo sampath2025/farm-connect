@@ -66,6 +66,58 @@ export const users = pgTable("user", {
     ...timestamps,
 });
 
+// --- Auth (Better Auth's session, account and verification tables) ---
+
+export const sessions = pgTable(
+    "session",
+    {
+        id: id(),
+        userId: text("user_id")
+            .notNull()
+            .references(() => users.id, { onDelete: "cascade" }),
+        token: text("token").notNull().unique(),
+        expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+        ipAddress: text("ip_address"),
+        userAgent: text("user_agent"),
+        ...timestamps,
+    },
+    (t) => [index("session_user_idx").on(t.userId)]
+);
+
+export const accounts = pgTable(
+    "account",
+    {
+        id: id(),
+        userId: text("user_id")
+            .notNull()
+            .references(() => users.id, { onDelete: "cascade" }),
+        accountId: text("account_id").notNull(),
+        providerId: text("provider_id").notNull(),
+        accessToken: text("access_token"),
+        refreshToken: text("refresh_token"),
+        idToken: text("id_token"),
+        accessTokenExpiresAt: timestamp("access_token_expires_at", { withTimezone: true }),
+        refreshTokenExpiresAt: timestamp("refresh_token_expires_at", { withTimezone: true }),
+        scope: text("scope"),
+        // Password hash for email sign-in (scrypt), never the password itself.
+        password: text("password"),
+        ...timestamps,
+    },
+    (t) => [index("account_user_idx").on(t.userId)]
+);
+
+export const verifications = pgTable(
+    "verification",
+    {
+        id: id(),
+        identifier: text("identifier").notNull(),
+        value: text("value").notNull(),
+        expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+        ...timestamps,
+    },
+    (t) => [index("verification_identifier_idx").on(t.identifier)]
+);
+
 export const deliveryZones = pgTable("delivery_zone", {
     id: id(),
     name: text("name").notNull(),
@@ -255,10 +307,20 @@ export const deliveries = pgTable(
 // --- Relations ---
 
 export const usersRelations = relations(users, ({ many }) => ({
+    sessions: many(sessions),
+    accounts: many(accounts),
     addresses: many(addresses),
     farms: many(farms),
     restaurants: many(restaurants),
     orders: many(orders),
+}));
+
+export const sessionsRelations = relations(sessions, ({ one }) => ({
+    user: one(users, { fields: [sessions.userId], references: [users.id] }),
+}));
+
+export const accountsRelations = relations(accounts, ({ one }) => ({
+    user: one(users, { fields: [accounts.userId], references: [users.id] }),
 }));
 
 export const addressesRelations = relations(addresses, ({ one }) => ({

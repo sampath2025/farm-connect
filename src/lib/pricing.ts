@@ -30,6 +30,13 @@ export interface OrderTotals {
     totalPaise: number;
 }
 
+/** The delivery fee for an order subtotal: none for restaurants, the zone's fee for households below its threshold. */
+export function deliveryFeeFor(subtotalPaise: number, buyerType: BuyerType, zone?: DeliveryFeeRule | null): number {
+    if (buyerType !== "household" || !zone) return 0;
+    const free = zone.freeDeliveryAbovePaise != null && subtotalPaise >= zone.freeDeliveryAbovePaise;
+    return free ? 0 : zone.deliveryFeePaise;
+}
+
 /** Restaurants get bulk-route delivery included; households pay their zone's fee unless over its threshold. */
 export function priceOrder(lines: PricedLine[], buyerType: BuyerType, zone?: DeliveryFeeRule | null): OrderTotals {
     let subtotalPaise = 0;
@@ -40,12 +47,7 @@ export function priceOrder(lines: PricedLine[], buyerType: BuyerType, zone?: Del
         marginPaise += (unit - line.basePricePaise) * line.quantity;
     }
 
-    let deliveryFeePaise = 0;
-    if (buyerType === "household" && zone) {
-        const free = zone.freeDeliveryAbovePaise != null && subtotalPaise >= zone.freeDeliveryAbovePaise;
-        deliveryFeePaise = free ? 0 : zone.deliveryFeePaise;
-    }
-
+    const deliveryFeePaise = deliveryFeeFor(subtotalPaise, buyerType, zone);
     return { subtotalPaise, marginPaise, deliveryFeePaise, totalPaise: subtotalPaise + deliveryFeePaise };
 }
 

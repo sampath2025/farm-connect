@@ -1,118 +1,88 @@
-import { InteractiveButton } from "@/components/interactive-button";
-import { MOCK_ORDERS, MOCK_USERS } from "@/lib/mock-data";
-import { TrendingUp, Truck, AlertCircle, CheckCircle2 } from "lucide-react";
-import Image from "next/image";
+import { AlertCircle, CheckCircle2, Home, Store, Truck, TrendingUp } from "lucide-react";
+import { BrokerOrderActions } from "@/components/broker/order-actions";
+import { shortOrderId } from "@/components/orders/orders-list";
+import { StatusBadge } from "@/components/orders/status-badge";
+import { db } from "@/db";
+import { formatPaise } from "@/lib/pricing";
+import { getOpenOrders, getOrderCountsByStatus } from "@/server/orders";
+import { requireRole } from "@/server/session";
 
-export default function BrokerPage() {
+export const dynamic = "force-dynamic";
+
+const dateFormat = new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+
+export default async function BrokerPage() {
+    await requireRole(["broker"], "/broker");
+    const [orders, counts] = await Promise.all([getOpenOrders(db), getOrderCountsByStatus(db)]);
+
+    const openValue = orders.reduce((sum, o) => sum + o.totalPaise, 0);
+    const openMargin = orders.reduce((sum, o) => sum + o.marginPaise + o.deliveryFeePaise, 0);
+
+    const kpis = [
+        { label: "Open order value", value: formatPaise(openValue), note: `${formatPaise(openMargin)} margin and fees`, icon: TrendingUp },
+        { label: "Waiting to confirm", value: counts.pending ?? 0, icon: AlertCircle, tone: "text-orange-600" },
+        { label: "On the road", value: (counts.confirmed ?? 0) + (counts.out_for_delivery ?? 0), icon: Truck },
+        { label: "Delivered", value: counts.delivered ?? 0, icon: CheckCircle2 },
+    ];
+
     return (
         <div className="space-y-6">
-            <div className="flex items-center justify-between">
-                <div>
-                    <h2 className="text-3xl font-bold tracking-tight">Delivery Partner Command Center</h2>
-                    <p className="text-muted-foreground">Monitor logistics, approve orders, and manage margins.</p>
-                </div>
-            </div>
-
-            {/* KPI Cards */}
-            <div className="grid gap-4 md:grid-cols-4">
-                <div className="p-6 rounded-xl border bg-card shadow-sm">
-                    <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                        <TrendingUp className="h-4 w-4" /> Daily Volume
-                    </div>
-                    <div className="text-2xl font-bold mt-2">₹2,450.00</div>
-                    <div className="text-xs text-green-600 mt-1">+12% from yesterday</div>
-                </div>
-                <div className="p-6 rounded-xl border bg-card shadow-sm">
-                    <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                        <Truck className="h-4 w-4" /> Active Deliveries
-                    </div>
-                    <div className="text-2xl font-bold mt-2">8</div>
-                </div>
-                <div className="p-6 rounded-xl border bg-card shadow-sm">
-                    <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                        <AlertCircle className="h-4 w-4" /> Pending Approval
-                    </div>
-                    <div className="text-2xl font-bold mt-2 text-orange-600">3</div>
-                </div>
-                <div className="p-6 rounded-xl border bg-card shadow-sm">
-                    <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                        <CheckCircle2 className="h-4 w-4" /> Completed
-                    </div>
-                    <div className="text-2xl font-bold mt-2">142</div>
-                </div>
-            </div>
-
-            {/* Active Restaurants Overview */}
             <div>
-                <h3 className="font-semibold mb-4 text-lg">Active Restaurant Partners</h3>
-                <div className="grid gap-4 md:grid-cols-3">
-                    {MOCK_USERS.filter(u => u.role === 'restaurant').map(restaurant => (
-                        <div key={restaurant.id} className="flex items-center gap-4 p-4 rounded-xl border bg-card shadow-sm hover:bg-muted/50 transition-colors">
-                            <div className="relative w-16 h-16 rounded-full overflow-hidden bg-muted">
-                                <Image src={restaurant.avatarUrl || ""} alt={restaurant.name} fill className="object-cover" />
-                            </div>
-                            <div>
-                                <div className="font-bold text-lg">{restaurant.name}</div>
-                                <div className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Active Partner</div>
-                            </div>
-                        </div>
-                    ))}
-                </div>
+                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Deliveries</h2>
+                <p className="text-muted-foreground">Confirm orders, dispatch them and mark them delivered.</p>
             </div>
 
-            {/* Logistics Board */}
-            <div className="grid md:grid-cols-2 gap-6">
-                {/* Recent Orders */}
-                <div className="border rounded-xl bg-card shadow-sm">
-                    <div className="p-6 border-b">
-                        <h3 className="font-semibold">Recent Orders</h3>
-                    </div>
-                    <div className="p-0">
-                        {MOCK_ORDERS.map((order) => (
-                            <div key={order.id} className="p-4 border-b last:border-0 flex items-center justify-between hover:bg-muted/50 transition-colors">
-                                <div>
-                                    <div className="font-medium">Order #{order.id.toUpperCase()}</div>
-                                    <div className="text-sm text-muted-foreground">The Rustic Spoon • {order.items.length} items</div>
-                                </div>
-                                <div className="flex items-center gap-4">
-                                    <div className="text-right">
-                                        <div className="font-bold">₹{order.totalAmount.toFixed(2)}</div>
-                                        <div className="text-xs capitalize text-green-600">{order.status}</div>
-                                    </div>
-                                    <InteractiveButton variant="outline" size="sm" actionName="View Details" toastMessage={`Viewing details for Order #${order.id.toUpperCase()}`}>Details</InteractiveButton>
-                                </div>
-                            </div>
-                        ))}
-                        {/* Fake extra orders for demo */}
-                        <div className="p-4 border-b last:border-0 flex items-center justify-between hover:bg-muted/50 transition-colors">
-                            <div>
-                                <div className="font-medium">Order #O2</div>
-                                <div className="text-sm text-muted-foreground">Bistro 42 • 5 items</div>
-                            </div>
-                            <div className="flex items-center gap-4">
-                                <div className="text-right">
-                                    <div className="font-bold">₹85.50</div>
-                                    <div className="text-xs capitalize text-orange-600">Pending</div>
-                                </div>
-                                <InteractiveButton size="sm" actionName="Approve Order" toastMessage="Order #O2 Approved!">Approve</InteractiveButton>
-                            </div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {kpis.map(({ label, value, note, icon: Icon, tone }) => (
+                    <div key={label} className="p-6 rounded-xl border bg-card shadow-sm">
+                        <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                            <Icon className="h-4 w-4" /> {label}
                         </div>
+                        <div className={`text-2xl font-bold mt-2 ${tone ?? ""}`}>{value}</div>
+                        {note && <div className="text-xs text-muted-foreground mt-1">{note}</div>}
                     </div>
-                </div>
+                ))}
+            </div>
 
-                {/* Route Optimization (Placeholder) */}
-                <div className="border rounded-xl bg-card shadow-sm flex flex-col">
-                    <div className="p-6 border-b">
-                        <h3 className="font-semibold">Route Optimization</h3>
-                    </div>
-                    <div className="flex-1 bg-muted/20 flex items-center justify-center p-8">
-                        <div className="text-center text-muted-foreground">
-                            <Truck className="h-12 w-12 mx-auto mb-4 opacity-20" />
-                            <p>Map integration would go here.</p>
-                            <p className="text-sm">Showing optimal route for 3 pickups.</p>
-                        </div>
-                    </div>
+            <div className="border rounded-xl bg-card shadow-sm">
+                <div className="p-6 border-b">
+                    <h3 className="font-semibold">Open orders</h3>
                 </div>
+                {orders.length === 0 ? (
+                    <p className="p-6 text-sm text-muted-foreground">Nothing to deliver right now.</p>
+                ) : (
+                    <ul className="divide-y">
+                        {orders.map((order) => {
+                            const Icon = order.buyerType === "restaurant" ? Store : Home;
+                            const who = order.restaurant?.name ?? order.deliveryAddress.label;
+                            return (
+                                <li key={order.id} className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                                    <div className="min-w-0">
+                                        <div className="flex items-center gap-2 font-medium">
+                                            <Icon className="h-4 w-4 text-muted-foreground" />#{shortOrderId(order.id)} · {who}
+                                            <StatusBadge status={order.status} />
+                                        </div>
+                                        <div className="text-sm text-muted-foreground">
+                                            {order.deliveryAddress.line1}, {order.deliveryAddress.city} {order.deliveryAddress.pincode}
+                                        </div>
+                                        <div className="text-sm text-muted-foreground">
+                                            {order.deliverySlot ? `Slot ${dateFormat.format(order.deliverySlot.startsAt)}` : "Bulk route"} ·{" "}
+                                            {order.items.map((i) => `${i.listing.title} × ${i.quantity}`).join(", ")}
+                                        </div>
+                                        {order.notes && <div className="text-xs mt-1">Note: {order.notes}</div>}
+                                    </div>
+                                    <div className="flex items-center gap-4 lg:flex-shrink-0">
+                                        <div className="text-right">
+                                            <div className="font-bold tabular-nums">{formatPaise(order.totalPaise)}</div>
+                                            <div className="text-xs text-muted-foreground">Cash on delivery</div>
+                                        </div>
+                                        <BrokerOrderActions orderId={order.id} status={order.status} />
+                                    </div>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                )}
             </div>
         </div>
     );
