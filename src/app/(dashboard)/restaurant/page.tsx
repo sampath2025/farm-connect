@@ -11,20 +11,12 @@ export default async function RestaurantPage({ searchParams }: { searchParams: P
                 title="Marketplace"
                 subtitle="Source fresh ingredients in bulk, directly from local farms."
                 checkoutHref="/restaurant/checkout"
+                riceHref="/restaurant/rice"
                 searchParams={await searchParams}
             />
 
-            {/* Right Sidebar - Mission Cards */}
+            {/* Right sidebar */}
             <div className="space-y-4">
-                {/* Mission & Goals */}
-                <div className="p-6 rounded-xl border bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950 dark:to-emerald-950 shadow-sm">
-                    <h3 className="font-bold text-lg mb-3 flex items-center gap-2">
-                        🎯 Our Mission
-                    </h3>
-                    <p className="text-sm text-muted-foreground leading-relaxed">
-                        Bringing farm-fresh ingredients directly to your kitchen. We connect restaurants with local farmers for the freshest, highest-quality produce at fair prices.
-                    </p>
-                </div>
 
                 {/* How Restaurants Benefit */}
                 <div className="p-6 rounded-xl border bg-gradient-to-br from-blue-50 to-cyan-50 dark:from-blue-950 dark:to-cyan-950 shadow-sm">

@@ -39,7 +39,10 @@ export async function seed(db: Database, now = new Date()) {
     const demoUserIds = demoUsers.map((u) => u.id);
 
     const existing = await db.select({ id: users.id }).from(users).where(inArray(users.id, demoUserIds)).limit(1);
-    if (existing.length > 0) return { seeded: false as const };
+    if (existing.length > 0) {
+        await addDemoRice(db, now);
+        return { seeded: false as const };
+    }
 
     // A real account using a demo email would break the demo sign-in, so stop rather than guess.
     const taken = await db
@@ -147,6 +150,50 @@ export async function seed(db: Database, now = new Date()) {
         }
     }
     await db.insert(deliverySlots).values(slots);
+    await addDemoRice(db, now);
 
     return { seeded: true as const };
+}
+
+/** Rice sold by the bag, straight from the demo farms. */
+const DEMO_RICE = [
+    { productId: "p9", product: "Sona Masoori Rice", listingId: "l9", farmId: "f-u1", title: "Sona Masoori Rice, 25 kg bag", packSizeKg: 25, basePricePaise: 125_000, quantity: 60 },
+    { productId: "p10", product: "Indrayani Rice", listingId: "l10", farmId: "f-u4", title: "Indrayani Rice, 10 kg bag", packSizeKg: 10, basePricePaise: 62_000, quantity: 80 },
+    { productId: "p11", product: "Basmati Rice", listingId: "l11", farmId: "f-u4", title: "Aged Basmati Rice, 25 kg bag", packSizeKg: 25, basePricePaise: 275_000, quantity: 40 },
+] as const;
+
+/**
+ * Adds the demo rice bags. Runs on every seed so a live demo database that was seeded before
+ * rice bags existed gets them too. Skips when the demo farms are missing, and never overwrites.
+ */
+export async function addDemoRice(db: Database, now = new Date()) {
+    const demoFarms = await db.select({ id: farms.id }).from(farms).where(inArray(farms.id, ["f-u1", "f-u4"]));
+    if (demoFarms.length < 2) return;
+
+    await db.insert(products).values(
+        DEMO_RICE.map((r) => ({
+            id: r.productId,
+            name: r.product,
+            category: "grain" as const,
+            unit: "bag" as const,
+            seasonality: ["All Year"],
+            imageUrl: "https://images.unsplash.com/photo-1586201375761-83865001e31c?w=800&q=80",
+        }))
+    ).onConflictDoNothing();
+
+    await db.insert(listings).values(
+        DEMO_RICE.map((r) => ({
+            id: r.listingId,
+            farmId: r.farmId,
+            productId: r.productId,
+            title: r.title,
+            quantityAvailable: r.quantity,
+            minOrderRestaurant: 1,
+            minOrderHousehold: 1,
+            basePricePaise: r.basePricePaise,
+            packSizeKg: r.packSizeKg,
+            availableFrom: isoDate(0, now),
+            status: "active" as const,
+        }))
+    ).onConflictDoNothing();
 }

@@ -160,20 +160,11 @@ export default async function FarmerPage() {
                 </div>
             </div>
 
-            {/* Right Sidebar - Mission Cards */}
+            {/* Right sidebar */}
             <div className="space-y-4">
                 <HarvestList rows={harvest} dayLabel={describeDeliveryDate(harvestDate, now)} cutoff={harvestCutoff} closed={now >= harvestCutoff} />
                 <FarmerPayouts summary={payoutSummary} />
 
-                {/* Mission & Goals */}
-                <div className="p-6 rounded-xl border bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950 dark:to-emerald-950 shadow-sm">
-                    <h3 className="font-bold text-lg mb-3 flex items-center gap-2">
-                        🎯 Our Mission
-                    </h3>
-                    <p className="text-sm text-muted-foreground leading-relaxed">
-                        Empowering farmers with direct market access and fair pricing. We connect you directly with restaurants, eliminating middlemen and ensuring you get the value you deserve for your hard work.
-                    </p>
-                </div>
 
                 {/* How Farmers Benefit */}
                 <div className="p-6 rounded-xl border bg-gradient-to-br from-blue-50 to-cyan-50 dark:from-blue-950 dark:to-cyan-950 shadow-sm">
