@@ -2,7 +2,7 @@
 
 A farm-to-table marketplace that connects farmers with restaurants and households. Farmers list their harvest and set a base price, restaurants order in bulk, households order for home delivery in a chosen slot, and a delivery partner layer handles logistics and adds a transparent margin.
 
-> **Status:** Phase 1 in progress. A Postgres data layer with orders, stock, delivery zones and slots is in place, sign-in with roles guards each dashboard, and the restaurant marketplace reads from the database. Wiring the farmer, delivery and checkout screens is next. See the roadmap below.
+> **Status:** Phase 1 in progress. Every screen now runs on the database: farmers list produce, restaurants order in bulk, households order for home delivery in a slot, and the delivery partner moves orders to delivered. Sign-in with roles guards each dashboard. AI features come next. See the roadmap below.
 
 ## Features today
 
@@ -10,9 +10,10 @@ A farm-to-table marketplace that connects farmers with restaurants and household
 | --- | --- | --- |
 | Landing | `/` | Product overview and calls to action |
 | Sign in | `/login` | Email and password sign-in and sign-up as a farmer, restaurant or home delivery customer |
-| Farmer | `/farmer` | Inventory of the farmer's listings and seasonal tips |
-| Restaurant | `/restaurant` | Live marketplace from the database with add-to-cart |
-| Delivery partner | `/broker` | Orders, restaurant partners and route overview |
+| Farmer | `/farmer` | Set up a farm, publish and edit listings, see orders and earnings |
+| Restaurant | `/restaurant`, `/restaurant/checkout`, `/restaurant/orders` | Bulk marketplace with minimum orders, checkout and order tracking |
+| Home delivery | `/shop`, `/shop/checkout`, `/shop/orders` | Household marketplace, delivery address and slot, zone delivery fee, order tracking and cancel |
+| Delivery partner | `/broker` | Open orders board: confirm, dispatch, deliver or cancel |
 | Vertical farming | `/vertical-farming` | Educational page on vertical farming |
 
 ## Tech stack
@@ -68,6 +69,10 @@ Then open http://localhost:3000.
 
 Copy `.env.example` to `.env.local` for local settings. Never commit real secrets. Local development needs none of them. A production server must set `AUTH_SECRET` (for example `openssl rand -hex 32`) and `BETTER_AUTH_URL`.
 
+## Deploying
+
+The app deploys to Vercel with a Neon Postgres database, both on free plans. Setup takes about ten minutes; see [docs/deploy.md](docs/deploy.md). `GET /api/health` reports whether the deployed app can reach its database.
+
 ## Project structure
 
 ```
@@ -80,7 +85,7 @@ src/
   components/        shared components and ui/ primitives
   db/                schema, database client and seed data
   server/            auth, sessions, orders, listings and delivery logic (server only)
-  contexts/          cart and listings state (localStorage-backed)
+  contexts/          cart (kept in the browser; the server prices every order)
   lib/               pricing, mock data and utilities
   types/             domain types: User, Product, Listing, Order
 ```
@@ -88,6 +93,6 @@ src/
 ## Roadmap
 
 1. **Phase 0, cleanup:** remove starter-template leftovers, real README.
-2. **Phase 1, real backend:** Postgres data model for restaurants and home delivery (done), sign-in with roles (done), server actions for every dashboard, tests and CI.
+2. **Phase 1, real backend:** Postgres data model for restaurants and home delivery (done), sign-in with roles (done), server actions for every dashboard (done), tests and CI (done).
 3. **Phase 2, AI features:** Claude-powered listing generation, price suggestions, demand forecasting and buyer-farmer matching.
 4. **Phase 3, scale and polish:** payments, observability, performance and accessibility.
