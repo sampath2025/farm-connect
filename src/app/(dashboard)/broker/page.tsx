@@ -3,6 +3,7 @@ import { BrokerOrderActions } from "@/components/broker/order-actions";
 import { shortOrderId } from "@/components/orders/orders-list";
 import { StatusBadge } from "@/components/orders/status-badge";
 import { db } from "@/db";
+import { describeDeliveryDate } from "@/lib/delivery-date";
 import { formatPaise } from "@/lib/pricing";
 import { getOpenOrders, getOrderCountsByStatus } from "@/server/orders";
 import { requireRole } from "@/server/session";
@@ -66,7 +67,11 @@ export default async function BrokerPage() {
                                             {order.deliveryAddress.line1}, {order.deliveryAddress.city} {order.deliveryAddress.pincode}
                                         </div>
                                         <div className="text-sm text-muted-foreground">
-                                            {order.deliverySlot ? `Slot ${dateFormat.format(order.deliverySlot.startsAt)}` : "Bulk route"} ·{" "}
+                                            {order.deliverySlot
+                                                ? `Slot ${dateFormat.format(order.deliverySlot.startsAt)}`
+                                                : order.deliveryDate
+                                                  ? `Morning route, ${describeDeliveryDate(order.deliveryDate)}`
+                                                  : "Bulk route"} ·{" "}
                                             {order.items.map((i) => `${i.listing.title} × ${i.quantity}`).join(", ")}
                                         </div>
                                         {order.notes && <div className="text-xs mt-1">Note: {order.notes}</div>}
