@@ -1,4 +1,5 @@
 import { hashPassword } from "better-auth/crypto";
+import { and, inArray, notInArray } from "drizzle-orm";
 import type { Database } from "./client";
 import {
     accounts,
@@ -25,21 +26,34 @@ function isoDate(offsetDays: number, from = new Date()) {
 /**
  * Loads demo data: the prototype's farmers, restaurants, broker and listings,
  * plus two home-delivery customers, delivery zones and the next three days of slots.
- * Does nothing if users already exist.
+ * Runs alongside real accounts: it checks for the demo users themselves, not for an empty
+ * database, so turning demo mode on for a live database still creates the demo logins.
+ * Does nothing if the demo users already exist.
  */
 export async function seed(db: Database, now = new Date()) {
-    const existing = await db.select({ id: users.id }).from(users).limit(1);
-    if (existing.length > 0) return { seeded: false as const };
-
-    await db.insert(users).values([
+    const demoUsers = [
         ...MOCK_USERS.map((u) => ({ id: u.id, name: u.name, email: u.email, role: u.role, image: u.avatarUrl })),
         { id: "c1", name: "Priya Sharma", email: "priya@example.com", role: "customer" as const },
         { id: "c2", name: "Arjun Mehta", email: "arjun@example.com", role: "customer" as const },
-    ]);
+    ];
+    const demoUserIds = demoUsers.map((u) => u.id);
+
+    const existing = await db.select({ id: users.id }).from(users).where(inArray(users.id, demoUserIds)).limit(1);
+    if (existing.length > 0) return { seeded: false as const };
+
+    // A real account using a demo email would break the demo sign-in, so stop rather than guess.
+    const taken = await db
+        .select({ email: users.email })
+        .from(users)
+        .where(and(inArray(users.email, demoUsers.map((u) => u.email)), notInArray(users.id, demoUserIds)));
+    if (taken.length > 0) {
+        throw new Error(`Demo seed stopped: ${taken.map((t) => t.email).join(", ")} already belongs to a real account.`);
+    }
+
+    await db.insert(users).values(demoUsers);
 
     // Email sign-in for every demo user. One hash is reused because it's the same demo password.
     const passwordHash = await hashPassword(DEMO_PASSWORD);
-    const demoUserIds = [...MOCK_USERS.map((u) => u.id), "c1", "c2"];
     await db.insert(accounts).values(
         demoUserIds.map((userId) => ({
             id: `acct-${userId}`,
@@ -48,7 +62,7 @@ export async function seed(db: Database, now = new Date()) {
             providerId: "credential",
             password: passwordHash,
         }))
-    );
+    ).onConflictDoNothing();
 
     await db.insert(deliveryZones).values([
         {
@@ -67,7 +81,7 @@ export async function seed(db: Database, now = new Date()) {
             deliveryFeePaise: 3900,
             freeDeliveryAbovePaise: 79900,
         },
-    ]);
+    ]).onConflictDoNothing();
 
     await db.insert(addresses).values([
         { id: "a-u1", userId: "u1", label: "Farm", line1: "Gat No. 112, Pimpalgaon", city: "Nashik", state: "Maharashtra", pincode: "422209" },
@@ -78,18 +92,18 @@ export async function seed(db: Database, now = new Date()) {
         { id: "a-c1", userId: "c1", label: "Home", line1: "Flat 902, Sea Breeze, Juhu", city: "Mumbai", state: "Maharashtra", pincode: "400049" },
         { id: "a-c1b", userId: "c1", label: "Parents", line1: "B-3 Lokhandwala, Andheri West", city: "Mumbai", state: "Maharashtra", pincode: "400053", zoneId: "z-mum-w" },
         { id: "a-c2", userId: "c2", label: "Home", line1: "21 Koregaon Park Lane 5", city: "Pune", state: "Maharashtra", pincode: "411001", zoneId: "z-pune" },
-    ]);
+    ]).onConflictDoNothing();
 
     await db.insert(farms).values([
         { id: "f-u1", ownerId: "u1", name: "Kisan Mandi Farms", district: "Nashik", state: "Maharashtra", addressId: "a-u1" },
         { id: "f-u4", ownerId: "u4", name: "Organic Harvest India", district: "Pune", state: "Maharashtra", certifiedOrganic: true, addressId: "a-u4" },
-    ]);
+    ]).onConflictDoNothing();
 
     await db.insert(restaurants).values([
         { id: "r-u2", ownerId: "u2", name: "Spice Route Bistro", cuisine: "Coastal Indian", addressId: "a-u2" },
         { id: "r-u5", ownerId: "u5", name: "Curry House 42", cuisine: "North Indian", addressId: "a-u5" },
         { id: "r-u6", ownerId: "u6", name: "Tandoori Nights", cuisine: "Mughlai", addressId: "a-u6" },
-    ]);
+    ]).onConflictDoNothing();
 
     await db.insert(products).values(
         MOCK_PRODUCTS.map((p) => ({
@@ -100,7 +114,7 @@ export async function seed(db: Database, now = new Date()) {
             seasonality: p.seasonality,
             imageUrl: p.imageUrl,
         }))
-    );
+    ).onConflictDoNothing();
 
     const productUnit = new Map(MOCK_PRODUCTS.map((p) => [p.id, p.unit]));
     await db.insert(listings).values(
@@ -119,7 +133,7 @@ export async function seed(db: Database, now = new Date()) {
                 status: "active" as const,
             };
         })
-    );
+    ).onConflictDoNothing();
 
     // Two home-delivery slots a day (7-10 AM and 5-8 PM IST) for the next three days.
     const slots = [];
