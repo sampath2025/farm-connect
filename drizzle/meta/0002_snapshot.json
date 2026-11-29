@@ -1,5 +1,5 @@
 {
-  "id": "08eefb68-84df-4b2a-8749-61b8b7498ecb",
+  "id": "e87ca7f6-2de3-4277-ab2d-2fc8fcf00a8a",
   "prevId": "812f745f-29cd-488b-82f5-85f26172c0ff",
   "version": "7",
   "dialect": "postgresql",
@@ -978,6 +978,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "delivery_date": {
+          "name": "delivery_date",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
         "status": {
           "name": "status",
           "type": "order_status",
@@ -1078,6 +1084,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "order_delivery_date_idx": {
+          "name": "order_delivery_date_idx",
+          "columns": [
+            {
+              "expression": "delivery_date",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -1138,158 +1159,6 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.payout": {
-      "name": "payout",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "farm_id": {
-          "name": "farm_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "order_id": {
-          "name": "order_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "amount_paise": {
-          "name": "amount_paise",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "due_on": {
-          "name": "due_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "status": {
-          "name": "status",
-          "type": "payout_status",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'pending'"
-        },
-        "paid_at": {
-          "name": "paid_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "reference": {
-          "name": "reference",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "payout_farm_order_idx": {
-          "name": "payout_farm_order_idx",
-          "columns": [
-            {
-              "expression": "farm_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "order_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "payout_status_due_idx": {
-          "name": "payout_status_due_idx",
-          "columns": [
-            {
-              "expression": "status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "due_on",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "payout_farm_id_farm_id_fk": {
-          "name": "payout_farm_id_farm_id_fk",
-          "tableFrom": "payout",
-          "tableTo": "farm",
-          "columnsFrom": [
-            "farm_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "payout_order_id_order_id_fk": {
-          "name": "payout_order_id_order_id_fk",
-          "tableFrom": "payout",
-          "tableTo": "order",
-          "columnsFrom": [
-            "order_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "payout_amount_positive": {
-          "name": "payout_amount_positive",
-          "value": "\"payout\".\"amount_paise\" > 0"
-        }
-      },
       "isRLSEnabled": false
     },
     "public.product": {
@@ -1763,14 +1632,6 @@
         "unpaid",
         "paid",
         "refunded"
-      ]
-    },
-    "public.payout_status": {
-      "name": "payout_status",
-      "schema": "public",
-      "values": [
-        "pending",
-        "paid"
       ]
     },
     "public.product_category": {

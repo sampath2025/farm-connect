@@ -7,6 +7,7 @@ export type DomainErrorCode =
     | "listing_unavailable"
     | "slot_full"
     | "slot_wrong_zone"
+    | "slot_passed"
     | "invalid_transition";
 
 /** An expected business-rule failure that can be shown to the user. */

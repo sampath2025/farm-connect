@@ -259,6 +259,8 @@ export const orders = pgTable(
             .notNull()
             .references(() => addresses.id),
         deliverySlotId: text("delivery_slot_id").references(() => deliverySlots.id),
+        // The day the order arrives: the next-morning route for restaurants, the slot's day for households.
+        deliveryDate: date("delivery_date", { mode: "string" }),
         status: orderStatus("status").notNull().default("pending"),
         subtotalPaise: integer("subtotal_paise").notNull(),
         marginPaise: integer("margin_paise").notNull(),
@@ -269,7 +271,11 @@ export const orders = pgTable(
         notes: text("notes"),
         ...timestamps,
     },
-    (t) => [index("order_buyer_idx").on(t.buyerId), index("order_status_idx").on(t.status)]
+    (t) => [
+        index("order_buyer_idx").on(t.buyerId),
+        index("order_status_idx").on(t.status),
+        index("order_delivery_date_idx").on(t.deliveryDate),
+    ]
 );
 
 export const orderItems = pgTable(
