@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/db/client";
 import {
@@ -12,8 +12,11 @@ import {
     orders,
     restaurants,
 } from "@/db/schema";
+import { istDate, nextRouteDate } from "@/lib/delivery-date";
 import { priceOrder, unitPricePaise } from "@/lib/pricing";
+import { assertCreditAvailable, creditDueOn } from "./credit";
 import { DomainError } from "./errors";
+import { createPayoutsForOrder } from "./payouts";
 
 export const placeOrderSchema = z
     .object({
@@ -22,7 +25,7 @@ export const placeOrderSchema = z
         restaurantId: z.string().min(1).optional(),
         deliveryAddressId: z.string().min(1),
         deliverySlotId: z.string().min(1).optional(),
-        paymentMethod: z.enum(["cash_on_delivery", "online"]).default("cash_on_delivery"),
+        paymentMethod: z.enum(["cash_on_delivery", "online", "credit"]).default("cash_on_delivery"),
         notes: z.string().trim().max(500).optional(),
         items: z
             .array(z.object({ listingId: z.string().min(1), quantity: z.number().int().positive() }))
@@ -32,6 +35,9 @@ export const placeOrderSchema = z
     .superRefine((value, ctx) => {
         if (value.buyerType === "restaurant" && !value.restaurantId) {
             ctx.addIssue({ code: "custom", path: ["restaurantId"], message: "Restaurant orders need a restaurant." });
+        }
+        if (value.paymentMethod === "credit" && value.buyerType !== "restaurant") {
+            ctx.addIssue({ code: "custom", path: ["paymentMethod"], message: "Pay later is for restaurants." });
         }
         if (value.buyerType === "household" && !value.deliverySlotId) {
             ctx.addIssue({ code: "custom", path: ["deliverySlotId"], message: "Home delivery needs a delivery slot." });
@@ -48,7 +54,7 @@ export type PlaceOrderInput = z.input<typeof placeOrderSchema>;
  * checks ownership, stock, minimums and slot capacity, prices it, reserves stock and the slot,
  * and schedules a delivery.
  */
-export async function placeOrder(db: Database, input: PlaceOrderInput) {
+export async function placeOrder(db: Database, input: PlaceOrderInput, now = new Date()) {
     const data = placeOrderSchema.parse(input);
 
     return db.transaction(async (tx) => {
@@ -65,9 +71,11 @@ export async function placeOrder(db: Database, input: PlaceOrderInput) {
         }
 
         let zone: typeof deliveryZones.$inferSelect | null = null;
+        let deliveryDate = nextRouteDate(now);
         if (data.buyerType === "household") {
             const [slot] = await tx.select().from(deliverySlots).where(eq(deliverySlots.id, data.deliverySlotId!));
             if (!slot) throw new DomainError("not_found", "Delivery slot not found.");
+            if (slot.startsAt <= now) throw new DomainError("slot_passed", "That delivery slot has already started.");
             if (!address.zoneId || slot.zoneId !== address.zoneId) {
                 throw new DomainError("slot_wrong_zone", "That delivery slot doesn't cover this address.");
             }
@@ -78,6 +86,7 @@ export async function placeOrder(db: Database, input: PlaceOrderInput) {
                 .returning({ id: deliverySlots.id });
             if (reserved.length === 0) throw new DomainError("slot_full", "That delivery slot is full.");
             [zone] = await tx.select().from(deliveryZones).where(eq(deliveryZones.id, address.zoneId));
+            deliveryDate = istDate(slot.startsAt);
         }
 
         const rows = await tx
@@ -123,6 +132,11 @@ export async function placeOrder(db: Database, input: PlaceOrderInput) {
             zone
         );
 
+        const paymentDueOn = data.paymentMethod === "credit" ? creditDueOn(now) : null;
+        if (data.paymentMethod === "credit") {
+            await assertCreditAvailable(tx, data.restaurantId!, totals.totalPaise, creditDueOn(now, 0));
+        }
+
         const [order] = await tx
             .insert(orders)
             .values({
@@ -131,7 +145,9 @@ export async function placeOrder(db: Database, input: PlaceOrderInput) {
                 restaurantId: data.restaurantId,
                 deliveryAddressId: address.id,
                 deliverySlotId: data.deliverySlotId,
+                deliveryDate,
                 paymentMethod: data.paymentMethod,
+                paymentDueOn,
                 notes: data.notes,
                 ...totals,
             })
@@ -181,11 +197,39 @@ export async function getOrdersForFarmer(db: Database, farmerId: string) {
     return [...grouped.values()];
 }
 
+/**
+ * What a farmer has to harvest and pack for one delivery day: the open orders' quantities per listing,
+ * so they pick to order instead of guessing (Ninjacart's pre-harvest model).
+ */
+export async function getHarvestList(db: Database, farmerId: string, deliveryDate: string) {
+    return db
+        .select({
+            listingId: listings.id,
+            title: listings.title,
+            quantity: sql<number>`sum(${orderItems.quantity})::int`,
+            orders: sql<number>`count(distinct ${orders.id})::int`,
+            earningsPaise: sql<number>`sum(${orderItems.quantity} * ${orderItems.basePricePaise})::int`,
+        })
+        .from(orderItems)
+        .innerJoin(orders, eq(orderItems.orderId, orders.id))
+        .innerJoin(listings, eq(orderItems.listingId, listings.id))
+        .innerJoin(farms, eq(listings.farmId, farms.id))
+        .where(
+            and(
+                eq(farms.ownerId, farmerId),
+                eq(orders.deliveryDate, deliveryDate),
+                inArray(orders.status, ["pending", "confirmed"])
+            )
+        )
+        .groupBy(listings.id, listings.title)
+        .orderBy(listings.title);
+}
+
 /** The delivery partner's board: everything not yet delivered or cancelled. */
 export async function getOpenOrders(db: Database) {
     return db.query.orders.findMany({
         where: inArray(orders.status, ["pending", "confirmed", "out_for_delivery"]),
-        orderBy: desc(orders.createdAt),
+        orderBy: [asc(orders.deliveryDate), desc(orders.createdAt)],
         with: {
             restaurant: true,
             deliveryAddress: true,
@@ -257,6 +301,7 @@ export async function updateOrderStatus(
                       ? { status: "failed" as const }
                       : null;
         if (delivery) await tx.update(deliveries).set(delivery).where(eq(deliveries.orderId, orderId));
+        if (next === "delivered") await createPayoutsForOrder(tx, orderId, now);
 
         const paid = next === "delivered" && order.paymentMethod === "cash_on_delivery";
         const [updated] = await tx

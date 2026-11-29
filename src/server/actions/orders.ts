@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { advanceOrderAsBroker, cancelOrderAsBuyer, placeOrder } from "../orders";
+import { markCreditPaid } from "../credit";
 import { getReorderLines } from "../reorder";
 import { addAddress, ensureRestaurant, type AddressInput } from "../profile";
 import { requireRole } from "../session";
@@ -13,6 +14,7 @@ interface CheckoutInput {
     deliveryAddressId: string;
     deliverySlotId?: string;
     notes?: string;
+    paymentMethod?: "cash_on_delivery" | "credit";
 }
 
 /** Places the signed-in buyer's order. Who is buying, and at which price, is decided here, never by the browser. */
@@ -28,7 +30,8 @@ export async function placeOrderAction(input: CheckoutInput) {
             deliveryAddressId: input.deliveryAddressId,
             deliverySlotId: isRestaurant ? undefined : input.deliverySlotId,
             notes: input.notes || undefined,
-            paymentMethod: "cash_on_delivery",
+            // Only restaurants get pay later; everyone else pays on delivery whatever the browser sent.
+            paymentMethod: isRestaurant && input.paymentMethod === "credit" ? "credit" : "cash_on_delivery",
             items: input.items,
         });
         revalidatePath(isRestaurant ? "/restaurant" : "/shop", "layout");
@@ -69,4 +72,14 @@ export async function advanceOrderAction(orderId: string, next: "confirmed" | "o
 export async function reorderAction(orderId: string) {
     const user = await requireRole(["restaurant", "customer"], "/");
     return run(() => getReorderLines(db, user.id, orderId));
+}
+
+/** Records a restaurant's payment for a pay-later order. Delivery partners and admins collect it. */
+export async function markCreditPaidAction(orderId: string) {
+    await requireRole(["broker"], "/broker");
+    return run(async () => {
+        await markCreditPaid(db, [orderId]);
+        revalidatePath("/broker");
+        revalidatePath("/restaurant", "layout");
+    });
 }
