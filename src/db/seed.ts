@@ -1,5 +1,7 @@
+import { hashPassword } from "better-auth/crypto";
 import type { Database } from "./client";
 import {
+    accounts,
     addresses,
     deliverySlots,
     deliveryZones,
@@ -10,6 +12,9 @@ import {
     users,
 } from "./schema";
 import { MOCK_LISTINGS, MOCK_PRODUCTS, MOCK_USERS } from "@/lib/mock-data";
+
+/** Every demo account signs in with this password. Local demo data only. */
+export const DEMO_PASSWORD = "farmconnect-demo";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -31,6 +36,19 @@ export async function seed(db: Database, now = new Date()) {
         { id: "c1", name: "Priya Sharma", email: "priya@example.com", role: "customer" as const },
         { id: "c2", name: "Arjun Mehta", email: "arjun@example.com", role: "customer" as const },
     ]);
+
+    // Email sign-in for every demo user. One hash is reused because it's the same demo password.
+    const passwordHash = await hashPassword(DEMO_PASSWORD);
+    const demoUserIds = [...MOCK_USERS.map((u) => u.id), "c1", "c2"];
+    await db.insert(accounts).values(
+        demoUserIds.map((userId) => ({
+            id: `acct-${userId}`,
+            userId,
+            accountId: userId,
+            providerId: "credential",
+            password: passwordHash,
+        }))
+    );
 
     await db.insert(deliveryZones).values([
         {

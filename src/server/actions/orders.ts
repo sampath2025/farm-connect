@@ -1,0 +1,65 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { db } from "@/db";
+import { advanceOrderAsBroker, cancelOrderAsBuyer, placeOrder } from "../orders";
+import { addAddress, ensureRestaurant, type AddressInput } from "../profile";
+import { requireRole } from "../session";
+import { run } from "./run";
+
+interface CheckoutInput {
+    items: { listingId: string; quantity: number }[];
+    deliveryAddressId: string;
+    deliverySlotId?: string;
+    notes?: string;
+}
+
+/** Places the signed-in buyer's order. Who is buying, and at which price, is decided here, never by the browser. */
+export async function placeOrderAction(input: CheckoutInput) {
+    const user = await requireRole(["restaurant", "customer"], "/");
+    return run(async () => {
+        const isRestaurant = user.role === "restaurant";
+        const restaurant = isRestaurant ? await ensureRestaurant(db, user.id, user.name) : null;
+        const order = await placeOrder(db, {
+            buyerId: user.id,
+            buyerType: isRestaurant ? "restaurant" : "household",
+            restaurantId: restaurant?.id,
+            deliveryAddressId: input.deliveryAddressId,
+            deliverySlotId: isRestaurant ? undefined : input.deliverySlotId,
+            notes: input.notes || undefined,
+            paymentMethod: "cash_on_delivery",
+            items: input.items,
+        });
+        revalidatePath(isRestaurant ? "/restaurant" : "/shop", "layout");
+        revalidatePath("/broker");
+        revalidatePath("/farmer");
+        return { orderId: order.id };
+    });
+}
+
+export async function addAddressAction(input: AddressInput) {
+    const user = await requireRole(["restaurant", "customer"], "/");
+    return run(async () => {
+        const { address, zone } = await addAddress(db, user.id, input);
+        revalidatePath(user.role === "restaurant" ? "/restaurant/checkout" : "/shop/checkout");
+        return { addressId: address.id, deliverable: zone !== null };
+    });
+}
+
+export async function cancelOrderAction(orderId: string) {
+    const user = await requireRole(["restaurant", "customer"], "/");
+    return run(async () => {
+        await cancelOrderAsBuyer(db, user.id, orderId);
+        revalidatePath(user.role === "restaurant" ? "/restaurant" : "/shop", "layout");
+        revalidatePath("/broker");
+    });
+}
+
+export async function advanceOrderAction(orderId: string, next: "confirmed" | "out_for_delivery" | "delivered" | "cancelled") {
+    const user = await requireRole(["broker"], "/broker");
+    return run(async () => {
+        await advanceOrderAsBroker(db, user.id, orderId, next);
+        revalidatePath("/broker");
+        revalidatePath("/farmer");
+    });
+}

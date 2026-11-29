@@ -211,12 +211,17 @@ export async function updateOrderStatus(
     db: Database,
     orderId: string,
     next: z.infer<typeof orderStatusSchema>,
-    brokerId?: string
+    brokerId?: string,
+    options: { onlyFrom?: z.infer<typeof orderStatusSchema>[] } = {}
 ) {
     orderStatusSchema.parse(next);
     return db.transaction(async (tx) => {
-        const [order] = await tx.select().from(orders).where(eq(orders.id, orderId));
+        // Lock the row so two people can't move the same order at once.
+        const [order] = await tx.select().from(orders).where(eq(orders.id, orderId)).for("update");
         if (!order) throw new DomainError("not_found", "Order not found.");
+        if (options.onlyFrom && !options.onlyFrom.includes(order.status)) {
+            throw new DomainError("invalid_transition", "This order is already on its way and can't be cancelled here.");
+        }
         if (!allowedTransitions[order.status].includes(next)) {
             throw new DomainError("invalid_transition", `Can't move an order from ${order.status} to ${next}.`);
         }
@@ -262,3 +267,32 @@ export async function updateOrderStatus(
         return updated;
     });
 }
+
+/** A buyer can cancel their own order until it's confirmed for delivery. */
+export async function cancelOrderAsBuyer(db: Database, buyerId: string, orderId: string) {
+    const [order] = await db.select().from(orders).where(eq(orders.id, orderId));
+    if (!order || order.buyerId !== buyerId) throw new DomainError("not_found", "Order not found.");
+    return updateOrderStatus(db, orderId, "cancelled", undefined, { onlyFrom: ["pending"] });
+}
+
+const brokerSteps = ["confirmed", "out_for_delivery", "delivered", "cancelled"] as const;
+
+/** The delivery partner confirms, dispatches, delivers or cancels an order. */
+export async function advanceOrderAsBroker(
+    db: Database,
+    brokerId: string,
+    orderId: string,
+    next: (typeof brokerSteps)[number]
+) {
+    z.enum(brokerSteps).parse(next);
+    return updateOrderStatus(db, orderId, next, brokerId);
+}
+
+export async function getOrderCountsByStatus(db: Database) {
+    const rows = await db
+        .select({ status: orders.status, count: sql<number>`count(*)::int` })
+        .from(orders)
+        .groupBy(orders.status);
+    return Object.fromEntries(rows.map((row) => [row.status, row.count])) as Partial<Record<(typeof orders.$inferSelect)["status"], number>>;
+}
+
