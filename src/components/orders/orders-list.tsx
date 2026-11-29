@@ -4,6 +4,7 @@ import { describeDeliveryDate } from "@/lib/delivery-date";
 import { formatPaise } from "@/lib/pricing";
 import type { getOrdersForBuyer } from "@/server/orders";
 import { CancelOrderButton } from "./cancel-order-button";
+import { OrderAgainButton } from "./order-again-button";
 import { StatusBadge } from "./status-badge";
 
 type BuyerOrder = Awaited<ReturnType<typeof getOrdersForBuyer>>[number];
@@ -60,6 +61,7 @@ export function OrdersList({ orders, shopHref }: { orders: BuyerOrder[]; shopHre
                         <div className="flex items-center gap-3">
                             <span className="font-bold tabular-nums">{formatPaise(order.totalPaise)}</span>
                             {order.status === "pending" && <CancelOrderButton orderId={order.id} />}
+                            {order.status !== "pending" && <OrderAgainButton orderId={order.id} checkoutHref={`${shopHref}/checkout`} />}
                         </div>
                     </footer>
                 </article>
