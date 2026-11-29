@@ -1,5 +1,5 @@
 {
-  "id": "7290cc02-14d1-4e4c-91a7-ef6431a45681",
+  "id": "e87ca7f6-2de3-4277-ab2d-2fc8fcf00a8a",
   "prevId": "812f745f-29cd-488b-82f5-85f26172c0ff",
   "version": "7",
   "dialect": "postgresql",
@@ -978,6 +978,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "delivery_date": {
+          "name": "delivery_date",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
         "status": {
           "name": "status",
           "type": "order_status",
@@ -1027,18 +1033,6 @@
           "notNull": true,
           "default": "'unpaid'"
         },
-        "payment_due_on": {
-          "name": "payment_due_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "paid_at": {
-          "name": "paid_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "notes": {
           "name": "notes",
           "type": "text",
@@ -1081,6 +1075,21 @@
           "columns": [
             {
               "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "order_delivery_date_idx": {
+          "name": "order_delivery_date_idx",
+          "columns": [
+            {
+              "expression": "delivery_date",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -1252,13 +1261,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "credit_limit_paise": {
-          "name": "credit_limit_paise",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 2500000
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -1322,12 +1324,7 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {
-        "restaurant_credit_limit_non_negative": {
-          "name": "restaurant_credit_limit_non_negative",
-          "value": "\"restaurant\".\"credit_limit_paise\" >= 0"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.session": {
@@ -1625,8 +1622,7 @@
       "schema": "public",
       "values": [
         "cash_on_delivery",
-        "online",
-        "credit"
+        "online"
       ]
     },
     "public.payment_status": {

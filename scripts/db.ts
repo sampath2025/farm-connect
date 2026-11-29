@@ -32,7 +32,7 @@ async function main() {
         console.log(`Migrations applied (${handle.kind}).`);
         if (command === "seed" || (command === "deploy" && process.env.NEXT_PUBLIC_DEMO_MODE === "true")) {
             const result = await seed(handle.db);
-            console.log(result.seeded ? "Demo data loaded." : "Database already has data; seed skipped.");
+            console.log(result.seeded ? "Demo accounts loaded." : "Demo accounts already exist; seed skipped.");
         }
     } finally {
         await handle.close();

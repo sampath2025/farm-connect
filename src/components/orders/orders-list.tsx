@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { describeDeliveryDate } from "@/lib/delivery-date";
 import { formatPaise } from "@/lib/pricing";
 import type { getOrdersForBuyer } from "@/server/orders";
 import { CancelOrderButton } from "./cancel-order-button";
@@ -50,7 +51,9 @@ export function OrdersList({ orders, shopHref }: { orders: BuyerOrder[]; shopHre
                         <div className="text-muted-foreground">
                             {order.deliverySlot
                                 ? `Delivery ${dateFormat.format(order.deliverySlot.startsAt)}`
-                                : "Next bulk delivery route"}
+                                : order.deliveryDate
+                                  ? `Arrives ${describeDeliveryDate(order.deliveryDate)} morning`
+                                  : "Next bulk delivery route"}
                             {order.deliveryFeePaise > 0 && ` · delivery ${formatPaise(order.deliveryFeePaise)}`}
                         </div>
                         <div className="flex items-center gap-3">

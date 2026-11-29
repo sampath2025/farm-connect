@@ -1,18 +1,23 @@
 import { eq } from "drizzle-orm";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DbHandle } from "@/db/client";
 import { deliveries, deliverySlots, listings } from "@/db/schema";
 import { DomainError } from "../errors";
 import { getMarketplaceListings } from "../listings";
-import { getOpenOrders, getOrdersForFarmer, placeOrder, updateOrderStatus } from "../orders";
+import { getHarvestList, getOpenOrders, getOrdersForFarmer, placeOrder, updateOrderStatus } from "../orders";
 import { freshDatabase } from "./helpers";
 
 let handle: DbHandle;
 
+// The demo data is seeded for 1 Dec 2026, so the tests run at 11:30 am IST that day.
+const NOW = new Date("2026-12-01T06:00:00Z");
+
 beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: NOW });
     handle = await freshDatabase();
 });
 afterEach(async () => {
+    vi.useRealTimers();
     await handle.close();
 });
 
@@ -217,5 +222,54 @@ describe("order lifecycle", () => {
         const open = await getOpenOrders(handle.db);
         expect(open.map((o) => o.id)).toContain(order.id);
         expect(open[0].items).toHaveLength(2);
+    });
+});
+
+describe("next-morning route", () => {
+    const base = { buyerId: "u2", buyerType: "restaurant" as const, restaurantId: "r-u2", deliveryAddressId: "a-u2" };
+
+    it("delivers a restaurant order tomorrow morning before the cut-off, the day after once it has passed", async () => {
+        const early = await placeOrder(handle.db, { ...base, items: [{ listingId: "l2", quantity: 10 }] }, NOW);
+        expect(early.deliveryDate).toBe("2026-12-02");
+
+        const late = await placeOrder(handle.db, { ...base, items: [{ listingId: "l4", quantity: 10 }] }, new Date("2026-12-01T17:00:00Z"));
+        expect(late.deliveryDate).toBe("2026-12-03");
+    });
+
+    it("dates a home delivery by its slot and refuses a slot that has started", async () => {
+        const slot = await slotFor("z-pune");
+        const order = await placeOrder(handle.db, {
+            buyerId: "c2",
+            buyerType: "household",
+            deliveryAddressId: "a-c2",
+            deliverySlotId: slot.id,
+            items: [{ listingId: "l6", quantity: 1 }],
+        });
+        expect(order.deliveryDate).toBe(slot.startsAt.toISOString().slice(0, 10));
+
+        await expect(
+            placeOrder(
+                handle.db,
+                { buyerId: "c2", buyerType: "household", deliveryAddressId: "a-c2", deliverySlotId: slot.id, items: [{ listingId: "l6", quantity: 1 }] },
+                new Date(slot.startsAt.getTime() + 60_000)
+            )
+        ).rejects.toMatchObject({ code: "slot_passed" });
+    });
+
+    it("gives the farmer tomorrow's pick list from open orders only", async () => {
+        const first = await placeOrder(handle.db, { ...base, items: [{ listingId: "l2", quantity: 10 }] }, NOW);
+        await placeOrder(handle.db, { ...base, buyerId: "u5", restaurantId: "r-u5", deliveryAddressId: "a-u5", items: [{ listingId: "l2", quantity: 6 }] }, NOW);
+        const cancelled = await placeOrder(handle.db, { ...base, items: [{ listingId: "l4", quantity: 10 }] }, NOW);
+        await updateOrderStatus(handle.db, cancelled.id, "cancelled");
+
+        const [listing] = await handle.db.select().from(listings).where(eq(listings.id, "l2"));
+        const farmer = (await handle.db.query.farms.findFirst({ where: (f, { eq: is }) => is(f.id, listing.farmId) }))!.ownerId;
+        const list = await getHarvestList(handle.db, farmer, "2026-12-02");
+
+        const onions = list.find((row) => row.listingId === "l2")!;
+        expect(onions).toMatchObject({ quantity: 16, orders: 2, earningsPaise: 16 * 4000 });
+        expect(first.marginPaise).toBe(6000);
+        expect(list.some((row) => row.listingId === "l4")).toBe(false);
+        expect(await getHarvestList(handle.db, farmer, "2026-12-03")).toEqual([]);
     });
 });

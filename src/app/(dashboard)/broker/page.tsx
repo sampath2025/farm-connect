@@ -3,10 +3,13 @@ import { BrokerOrderActions } from "@/components/broker/order-actions";
 import { MarkCreditPaid } from "@/components/credit/mark-credit-paid";
 import { shortOrderId } from "@/components/orders/orders-list";
 import { StatusBadge } from "@/components/orders/status-badge";
+import { PayFarmerForm } from "@/components/payouts/pay-farmer-form";
 import { db } from "@/db";
+import { describeDeliveryDate } from "@/lib/delivery-date";
 import { formatPaise } from "@/lib/pricing";
-import { creditDueOn, getCreditReceivables } from "@/server/credit";
+import { getCreditReceivables } from "@/server/credit";
 import { getOpenOrders, getOrderCountsByStatus } from "@/server/orders";
+import { getDuePayouts, payoutDueOn } from "@/server/payouts";
 import { requireRole } from "@/server/session";
 
 export const dynamic = "force-dynamic";
@@ -17,8 +20,9 @@ const dueFormat = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "sho
 
 export default async function BrokerPage() {
     await requireRole(["broker"], "/broker");
-    const [orders, counts, receivables] = await Promise.all([getOpenOrders(db), getOrderCountsByStatus(db), getCreditReceivables(db)]);
-    const today = creditDueOn(new Date(), 0);
+    const today = payoutDueOn(new Date(), 0);
+    const [orders, counts, duePayouts, receivables] = await Promise.all([getOpenOrders(db), getOrderCountsByStatus(db), getDuePayouts(db, today), getCreditReceivables(db)]);
+    const dueTotal = duePayouts.reduce((sum, { payout }) => sum + payout.amountPaise, 0);
 
     const openValue = orders.reduce((sum, o) => sum + o.totalPaise, 0);
     const openMargin = orders.reduce((sum, o) => sum + o.marginPaise + o.deliveryFeePaise, 0);
@@ -71,7 +75,11 @@ export default async function BrokerPage() {
                                             {order.deliveryAddress.line1}, {order.deliveryAddress.city} {order.deliveryAddress.pincode}
                                         </div>
                                         <div className="text-sm text-muted-foreground">
-                                            {order.deliverySlot ? `Slot ${dateFormat.format(order.deliverySlot.startsAt)}` : "Bulk route"} ·{" "}
+                                            {order.deliverySlot
+                                                ? `Slot ${dateFormat.format(order.deliverySlot.startsAt)}`
+                                                : order.deliveryDate
+                                                  ? `Morning route, ${describeDeliveryDate(order.deliveryDate)}`
+                                                  : "Bulk route"} ·{" "}
                                             {order.items.map((i) => `${i.listing.title} × ${i.quantity}`).join(", ")}
                                         </div>
                                         {order.notes && <div className="text-xs mt-1">Note: {order.notes}</div>}
@@ -86,6 +94,33 @@ export default async function BrokerPage() {
                                 </li>
                             );
                         })}
+                    </ul>
+                )}
+            </div>
+
+            <div className="border rounded-xl bg-card shadow-sm">
+                <div className="p-6 border-b flex flex-wrap items-baseline justify-between gap-2">
+                    <h3 className="font-semibold">Farmer payouts due</h3>
+                    <span className="text-sm text-muted-foreground">{formatPaise(dueTotal)} to send today</span>
+                </div>
+                {duePayouts.length === 0 ? (
+                    <p className="p-6 text-sm text-muted-foreground">No farmer is waiting to be paid.</p>
+                ) : (
+                    <ul className="divide-y">
+                        {duePayouts.map(({ payout, farmName }) => (
+                            <li key={payout.id} className="p-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+                                <div>
+                                    <div className="font-medium">{farmName}</div>
+                                    <div className="text-muted-foreground">
+                                        Order #{shortOrderId(payout.orderId)} · due {payout.dueOn}
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-3">
+                                    <span className="font-bold tabular-nums">{formatPaise(payout.amountPaise)}</span>
+                                    <PayFarmerForm payoutId={payout.id} />
+                                </div>
+                            </li>
+                        ))}
                     </ul>
                 )}
             </div>
