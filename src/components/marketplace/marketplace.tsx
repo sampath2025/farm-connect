@@ -2,10 +2,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Search, Wheat } from "lucide-react";
 import { AddToCartButton } from "@/components/add-to-cart-button";
+import { BundleCard } from "@/components/bundles/bundle-card";
 import { CartLink } from "@/components/cart-link";
 import { Button } from "@/components/ui/button";
 import { db } from "@/db";
 import { formatPaise, pricePerKgPaise, type BuyerType } from "@/lib/pricing";
+import { getBundles } from "@/server/bundles";
 import { getMarketplaceListings, marketplaceFilterSchema } from "@/server/listings";
 
 const CATEGORIES = [
@@ -42,7 +44,8 @@ export async function Marketplace({ buyerType, title, subtitle, checkoutHref, se
         riceBags: riceBags || undefined,
     });
     const filter = parsed.success ? parsed.data : { buyerType, riceBags };
-    const listings = await getMarketplaceListings(db, filter);
+    const browsing = !riceBags && !searchParams.q && !searchParams.category;
+    const [listings, bundles] = await Promise.all([getMarketplaceListings(db, filter), browsing ? getBundles(db, buyerType) : []]);
 
     return (
         <div className="space-y-6">
@@ -92,6 +95,22 @@ export async function Marketplace({ buyerType, title, subtitle, checkoutHref, se
                     Search
                 </Button>
             </form>
+
+            {bundles.length > 0 && (
+                <section aria-labelledby="bundles-heading" className="space-y-3">
+                    <div>
+                        <h3 id="bundles-heading" className="font-semibold text-lg">
+                            Ready-made boxes
+                        </h3>
+                        <p className="text-sm text-muted-foreground">Everything in one tap, packed from the farms that have it today.</p>
+                    </div>
+                    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                        {bundles.map((bundle) => (
+                            <BundleCard key={bundle.id} bundle={bundle} />
+                        ))}
+                    </div>
+                </section>
+            )}
 
             {listings.length === 0 ? (
                 <div className="rounded-xl border bg-card p-10 text-center text-muted-foreground">
