@@ -7,7 +7,8 @@ export type DomainErrorCode =
     | "listing_unavailable"
     | "slot_full"
     | "slot_wrong_zone"
-    | "invalid_transition";
+    | "invalid_transition"
+    | "credit_unavailable";
 
 /** An expected business-rule failure that can be shown to the user. */
 export class DomainError extends Error {
