@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { advanceOrderAsBroker, cancelOrderAsBuyer, placeOrder } from "../orders";
+import { getReorderLines } from "../reorder";
 import { addAddress, ensureRestaurant, type AddressInput } from "../profile";
 import { requireRole } from "../session";
 import { run } from "./run";
@@ -62,4 +63,10 @@ export async function advanceOrderAction(orderId: string, next: "confirmed" | "o
         revalidatePath("/broker");
         revalidatePath("/farmer");
     });
+}
+
+/** The signed-in buyer's past order, priced for today, ready to put back in the cart. */
+export async function reorderAction(orderId: string) {
+    const user = await requireRole(["restaurant", "customer"], "/");
+    return run(() => getReorderLines(db, user.id, orderId));
 }
