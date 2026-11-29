@@ -14,6 +14,7 @@ import {
 } from "@/db/schema";
 import { istDate, nextRouteDate } from "@/lib/delivery-date";
 import { priceOrder, unitPricePaise } from "@/lib/pricing";
+import { assertCreditAvailable, creditDueOn } from "./credit";
 import { DomainError } from "./errors";
 import { createPayoutsForOrder } from "./payouts";
 
@@ -24,7 +25,7 @@ export const placeOrderSchema = z
         restaurantId: z.string().min(1).optional(),
         deliveryAddressId: z.string().min(1),
         deliverySlotId: z.string().min(1).optional(),
-        paymentMethod: z.enum(["cash_on_delivery", "online"]).default("cash_on_delivery"),
+        paymentMethod: z.enum(["cash_on_delivery", "online", "credit"]).default("cash_on_delivery"),
         notes: z.string().trim().max(500).optional(),
         items: z
             .array(z.object({ listingId: z.string().min(1), quantity: z.number().int().positive() }))
@@ -34,6 +35,9 @@ export const placeOrderSchema = z
     .superRefine((value, ctx) => {
         if (value.buyerType === "restaurant" && !value.restaurantId) {
             ctx.addIssue({ code: "custom", path: ["restaurantId"], message: "Restaurant orders need a restaurant." });
+        }
+        if (value.paymentMethod === "credit" && value.buyerType !== "restaurant") {
+            ctx.addIssue({ code: "custom", path: ["paymentMethod"], message: "Pay later is for restaurants." });
         }
         if (value.buyerType === "household" && !value.deliverySlotId) {
             ctx.addIssue({ code: "custom", path: ["deliverySlotId"], message: "Home delivery needs a delivery slot." });
@@ -128,6 +132,11 @@ export async function placeOrder(db: Database, input: PlaceOrderInput, now = new
             zone
         );
 
+        const paymentDueOn = data.paymentMethod === "credit" ? creditDueOn(now) : null;
+        if (data.paymentMethod === "credit") {
+            await assertCreditAvailable(tx, data.restaurantId!, totals.totalPaise, creditDueOn(now, 0));
+        }
+
         const [order] = await tx
             .insert(orders)
             .values({
@@ -138,6 +147,7 @@ export async function placeOrder(db: Database, input: PlaceOrderInput, now = new
                 deliverySlotId: data.deliverySlotId,
                 deliveryDate,
                 paymentMethod: data.paymentMethod,
+                paymentDueOn,
                 notes: data.notes,
                 ...totals,
             })

@@ -42,7 +42,7 @@ export const orderStatus = pgEnum("order_status", [
     "delivered",
     "cancelled",
 ]);
-export const paymentMethod = pgEnum("payment_method", ["cash_on_delivery", "online"]);
+export const paymentMethod = pgEnum("payment_method", ["cash_on_delivery", "online", "credit"]);
 export const paymentStatus = pgEnum("payment_status", ["unpaid", "paid", "refunded"]);
 export const payoutStatus = pgEnum("payout_status", ["pending", "paid"]);
 export const deliveryStatus = pgEnum("delivery_status", [
@@ -179,9 +179,11 @@ export const restaurants = pgTable(
         name: text("name").notNull(),
         cuisine: text("cuisine"),
         addressId: text("address_id").references(() => addresses.id),
+        /** How much a restaurant can owe on pay-later orders at once. New restaurants start at ₹25,000. */
+        creditLimitPaise: integer("credit_limit_paise").notNull().default(2_500_000),
         ...timestamps,
     },
-    (t) => [index("restaurant_owner_idx").on(t.ownerId)]
+    (t) => [index("restaurant_owner_idx").on(t.ownerId), check("restaurant_credit_limit_non_negative", sql`${t.creditLimitPaise} >= 0`)]
 );
 
 // --- Catalogue ---
@@ -268,6 +270,9 @@ export const orders = pgTable(
         totalPaise: integer("total_paise").notNull(),
         paymentMethod: paymentMethod("payment_method").notNull().default("cash_on_delivery"),
         paymentStatus: paymentStatus("payment_status").notNull().default("unpaid"),
+        /** For pay-later orders, the day the restaurant's payment is due. */
+        paymentDueOn: date("payment_due_on", { mode: "string" }),
+        paidAt: timestamp("paid_at", { withTimezone: true }),
         notes: text("notes"),
         ...timestamps,
     },

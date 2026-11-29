@@ -29,6 +29,13 @@
       "when": 1795980999935,
       "tag": "0003_farmer_payouts",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795981290233,
+      "tag": "0004_restaurant_credit",
+      "breakpoints": true
     }
   ]
 }
