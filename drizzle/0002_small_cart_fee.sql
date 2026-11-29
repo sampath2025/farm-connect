@@ -1,0 +1,1 @@
+ALTER TABLE "order" ADD COLUMN "small_cart_fee_paise" integer DEFAULT 0 NOT NULL;

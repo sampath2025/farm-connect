@@ -27,7 +27,19 @@ export interface OrderTotals {
     subtotalPaise: number;
     marginPaise: number;
     deliveryFeePaise: number;
+    smallCartFeePaise: number;
     totalPaise: number;
+}
+
+/**
+ * Home orders under ₹199 pay a ₹25 small-cart fee, like Zepto's handling fee and Blinkit's
+ * small-cart fee. It keeps tiny orders from costing more to pick and deliver than they earn.
+ */
+export const SMALL_CART = { belowPaise: 19_900, feePaise: 2_500 } as const;
+
+/** The small-cart fee for an order subtotal: households only, below the threshold. */
+export function smallCartFeeFor(subtotalPaise: number, buyerType: BuyerType): number {
+    return buyerType === "household" && subtotalPaise < SMALL_CART.belowPaise ? SMALL_CART.feePaise : 0;
 }
 
 /** The delivery fee for an order subtotal: none for restaurants, the zone's fee for households below its threshold. */
@@ -37,7 +49,10 @@ export function deliveryFeeFor(subtotalPaise: number, buyerType: BuyerType, zone
     return free ? 0 : zone.deliveryFeePaise;
 }
 
-/** Restaurants get bulk-route delivery included; households pay their zone's fee unless over its threshold. */
+/**
+ * Restaurants get bulk-route delivery included. Households pay their zone's fee unless over its
+ * threshold, plus the small-cart fee on tiny orders.
+ */
 export function priceOrder(lines: PricedLine[], buyerType: BuyerType, zone?: DeliveryFeeRule | null): OrderTotals {
     let subtotalPaise = 0;
     let marginPaise = 0;
@@ -48,7 +63,14 @@ export function priceOrder(lines: PricedLine[], buyerType: BuyerType, zone?: Del
     }
 
     const deliveryFeePaise = deliveryFeeFor(subtotalPaise, buyerType, zone);
-    return { subtotalPaise, marginPaise, deliveryFeePaise, totalPaise: subtotalPaise + deliveryFeePaise };
+    const smallCartFeePaise = smallCartFeeFor(subtotalPaise, buyerType);
+    return {
+        subtotalPaise,
+        marginPaise,
+        deliveryFeePaise,
+        smallCartFeePaise,
+        totalPaise: subtotalPaise + deliveryFeePaise + smallCartFeePaise,
+    };
 }
 
 const inr = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });

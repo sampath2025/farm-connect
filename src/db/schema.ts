@@ -262,6 +262,7 @@ export const orders = pgTable(
         subtotalPaise: integer("subtotal_paise").notNull(),
         marginPaise: integer("margin_paise").notNull(),
         deliveryFeePaise: integer("delivery_fee_paise").notNull().default(0),
+        smallCartFeePaise: integer("small_cart_fee_paise").notNull().default(0),
         totalPaise: integer("total_paise").notNull(),
         paymentMethod: paymentMethod("payment_method").notNull().default("cash_on_delivery"),
         paymentStatus: paymentStatus("payment_status").notNull().default("unpaid"),

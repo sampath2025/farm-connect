@@ -15,6 +15,13 @@
       "when": 1795891275086,
       "tag": "0001_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795978335957,
+      "tag": "0002_small_cart_fee",
+      "breakpoints": true
     }
   ]
 }

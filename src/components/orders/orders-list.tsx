@@ -52,6 +52,7 @@ export function OrdersList({ orders, shopHref }: { orders: BuyerOrder[]; shopHre
                                 ? `Delivery ${dateFormat.format(order.deliverySlot.startsAt)}`
                                 : "Next bulk delivery route"}
                             {order.deliveryFeePaise > 0 && ` · delivery ${formatPaise(order.deliveryFeePaise)}`}
+                            {order.smallCartFeePaise > 0 && ` · small cart fee ${formatPaise(order.smallCartFeePaise)}`}
                         </div>
                         <div className="flex items-center gap-3">
                             <span className="font-bold tabular-nums">{formatPaise(order.totalPaise)}</span>

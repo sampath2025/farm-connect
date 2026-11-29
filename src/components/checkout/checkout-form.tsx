@@ -8,7 +8,7 @@ import { Minus, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/contexts/cart-context";
-import { deliveryFeeFor, formatPaise, type BuyerType } from "@/lib/pricing";
+import { deliveryFeeFor, formatPaise, SMALL_CART, smallCartFeeFor, type BuyerType } from "@/lib/pricing";
 import { placeOrderAction } from "@/server/actions/orders";
 import { AddressForm } from "./address-form";
 import type { CheckoutAddress, CheckoutSlot } from "./types";
@@ -40,6 +40,7 @@ export function CheckoutForm({ buyerType, addresses, slotsByZone, shopHref, orde
     const slots = household && address?.zone ? (slotsByZone[address.zone.id] ?? []) : [];
     const deliveryFeePaise = deliveryFeeFor(subtotalPaise, buyerType, address?.zone);
     const freeAbove = household ? address?.zone?.freeDeliveryAbovePaise : null;
+    const smallCartFeePaise = smallCartFeeFor(subtotalPaise, buyerType);
 
     if (items.length === 0) {
         return (
@@ -192,11 +193,22 @@ export function CheckoutForm({ buyerType, addresses, slotsByZone, shopHref, orde
                         <dt className="text-muted-foreground">Delivery</dt>
                         <dd className="tabular-nums">{deliveryFeePaise === 0 ? "Free" : formatPaise(deliveryFeePaise)}</dd>
                     </div>
+                    {smallCartFeePaise > 0 && (
+                        <div className="flex justify-between">
+                            <dt className="text-muted-foreground">Small cart fee</dt>
+                            <dd className="tabular-nums">{formatPaise(smallCartFeePaise)}</dd>
+                        </div>
+                    )}
                     <div className="flex justify-between border-t pt-2 font-bold text-base">
                         <dt>Total</dt>
-                        <dd className="tabular-nums">{formatPaise(subtotalPaise + deliveryFeePaise)}</dd>
+                        <dd className="tabular-nums">{formatPaise(subtotalPaise + deliveryFeePaise + smallCartFeePaise)}</dd>
                     </div>
                 </dl>
+                {smallCartFeePaise > 0 && (
+                    <p className="text-xs text-muted-foreground">
+                        Add {formatPaise(SMALL_CART.belowPaise - subtotalPaise)} more to skip the small cart fee.
+                    </p>
+                )}
                 {freeAbove != null && deliveryFeePaise > 0 && (
                     <p className="text-xs text-muted-foreground">Free delivery on orders over {formatPaise(freeAbove)}.</p>
                 )}

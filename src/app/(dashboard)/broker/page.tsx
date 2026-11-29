@@ -16,7 +16,7 @@ export default async function BrokerPage() {
     const [orders, counts] = await Promise.all([getOpenOrders(db), getOrderCountsByStatus(db)]);
 
     const openValue = orders.reduce((sum, o) => sum + o.totalPaise, 0);
-    const openMargin = orders.reduce((sum, o) => sum + o.marginPaise + o.deliveryFeePaise, 0);
+    const openMargin = orders.reduce((sum, o) => sum + o.marginPaise + o.deliveryFeePaise + o.smallCartFeePaise, 0);
 
     const kpis = [
         { label: "Open order value", value: formatPaise(openValue), note: `${formatPaise(openMargin)} margin and fees`, icon: TrendingUp },
