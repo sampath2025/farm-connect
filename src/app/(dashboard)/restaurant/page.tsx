@@ -11,6 +11,7 @@ export default async function RestaurantPage({ searchParams }: { searchParams: P
                 title="Marketplace"
                 subtitle="Source fresh ingredients in bulk, directly from local farms."
                 checkoutHref="/restaurant/checkout"
+                riceHref="/restaurant/rice"
                 searchParams={await searchParams}
             />
 

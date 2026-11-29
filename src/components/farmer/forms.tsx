@@ -64,6 +64,7 @@ export function NewListingForm({ farms, products }: NewListingFormProps) {
         price: "",
         minRestaurant: "1",
         minHousehold: "1",
+        packSizeKg: "25",
         availableFrom: today(),
     };
     const [form, setForm] = useState(empty);
@@ -91,6 +92,7 @@ export function NewListingForm({ farms, products }: NewListingFormProps) {
                         basePricePaise: rupeesToPaise(form.price),
                         minOrderRestaurant: Number(form.minRestaurant),
                         minOrderHousehold: Number(form.minHousehold),
+                        packSizeKg: unit === "bag" ? Number(form.packSizeKg) : undefined,
                         availableFrom: form.availableFrom,
                     });
                     if (!result.ok) return void toast.error(result.error);
@@ -126,6 +128,12 @@ export function NewListingForm({ farms, products }: NewListingFormProps) {
                 <span>Your price per {unit} (₹)</span>
                 <input className={inputClass} type="number" min={0.01} step={0.01} value={form.price} onChange={set("price")} required />
             </label>
+            {unit === "bag" && (
+                <label className="text-sm space-y-1">
+                    <span>Kilograms in one bag</span>
+                    <input className={inputClass} type="number" min={1} max={100} value={form.packSizeKg} onChange={set("packSizeKg")} required />
+                </label>
+            )}
             <label className="text-sm space-y-1">
                 <span>Minimum for restaurants</span>
                 <input className={inputClass} type="number" min={1} value={form.minRestaurant} onChange={set("minRestaurant")} required />

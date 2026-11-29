@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ClipboardList, LayoutDashboard, Leaf, ShoppingBasket, Sprout, Truck } from "lucide-react";
+import { ClipboardList, LayoutDashboard, Leaf, ShoppingBasket, Sprout, Truck, Wheat } from "lucide-react";
 import { SignOutButton } from "@/components/sign-out-button";
 import { authClient } from "@/lib/auth-client";
 import { ROLE_LABELS, type Role } from "@/lib/roles";
@@ -11,10 +11,12 @@ const NAV: Record<Role, { href: string; label: string; icon: typeof Leaf }[]> = 
     farmer: [{ href: "/farmer", label: "My farm", icon: LayoutDashboard }],
     restaurant: [
         { href: "/restaurant", label: "Marketplace", icon: ShoppingBasket },
+        { href: "/restaurant/rice", label: "Rice bags", icon: Wheat },
         { href: "/restaurant/orders", label: "Orders", icon: ClipboardList },
     ],
     customer: [
         { href: "/shop", label: "Shop", icon: ShoppingBasket },
+        { href: "/shop/rice", label: "Rice bags", icon: Wheat },
         { href: "/shop/orders", label: "My orders", icon: ClipboardList },
     ],
     broker: [{ href: "/broker", label: "Deliveries", icon: Truck }],

@@ -9,6 +9,8 @@ export const marketplaceFilterSchema = z.object({
     buyerType: z.enum(["restaurant", "household"]).default("restaurant"),
     category: z.enum(["vegetable", "fruit", "herb", "grain", "other"]).optional(),
     search: z.string().trim().max(100).optional(),
+    /** Only rice and other grain sold by the bag, straight from the farm. */
+    riceBags: z.boolean().optional(),
 });
 export type MarketplaceFilter = z.input<typeof marketplaceFilterSchema>;
 
@@ -21,16 +23,19 @@ export interface MarketplaceListing {
     availableFrom: string;
     basePricePaise: number;
     pricePaise: number;
+    /** Kilograms in one bag, for products sold by the bag. */
+    packSizeKg: number | null;
     product: { id: string; name: string; category: string; unit: string; imageUrl: string | null };
     farm: { id: string; name: string; district: string; state: string; certifiedOrganic: boolean };
 }
 
 /** Active listings as a restaurant or household sees them, with that buyer type's price and minimum order. */
 export async function getMarketplaceListings(db: Database, filter: MarketplaceFilter = {}): Promise<MarketplaceListing[]> {
-    const { buyerType, category, search } = marketplaceFilterSchema.parse(filter);
+    const { buyerType, category, search, riceBags } = marketplaceFilterSchema.parse(filter);
 
     const conditions: SQL[] = [eq(listings.status, "active")];
     if (category) conditions.push(eq(products.category, category));
+    if (riceBags) conditions.push(eq(products.category, "grain"), eq(products.unit, "bag"));
     if (search) {
         const pattern = `%${search.replace(/[%_\\]/g, "\\$&")}%`;
         conditions.push(or(ilike(listings.title, pattern), ilike(products.name, pattern), ilike(farms.name, pattern))!);
@@ -62,6 +67,7 @@ function toMarketplaceListing(
         availableFrom: listing.availableFrom,
         basePricePaise: listing.basePricePaise,
         pricePaise: unitPricePaise(listing.basePricePaise, buyerType),
+        packSizeKg: listing.packSizeKg,
         product: {
             id: product.id,
             name: product.name,
@@ -87,6 +93,7 @@ export const listingInputSchema = z.object({
     minOrderRestaurant: z.number().int().positive().default(1),
     minOrderHousehold: z.number().int().positive().default(1),
     basePricePaise: z.number().int().positive(),
+    packSizeKg: z.number().int().positive().max(100).optional(),
     availableFrom: z.iso.date(),
 });
 export type ListingInput = z.input<typeof listingInputSchema>;
@@ -114,8 +121,12 @@ export async function createListing(db: Database, farmerId: string, farmId: stri
     const data = listingInputSchema.parse(input);
     const [product] = await db.select().from(products).where(eq(products.id, data.productId));
     if (!product) throw new DomainError("not_found", "Product not found.");
+    if (product.unit === "bag" && !data.packSizeKg) {
+        throw new DomainError("invalid_input", "Say how many kilograms are in one bag.");
+    }
+    const packSizeKg = product.unit === "bag" ? data.packSizeKg : undefined;
 
-    const [created] = await db.insert(listings).values({ ...data, farmId, status: "active" }).returning();
+    const [created] = await db.insert(listings).values({ ...data, packSizeKg, farmId, status: "active" }).returning();
     return created;
 }
 

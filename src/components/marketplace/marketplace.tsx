@@ -1,10 +1,11 @@
 import Image from "next/image";
-import { Search } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Search, Wheat } from "lucide-react";
 import { AddToCartButton } from "@/components/add-to-cart-button";
 import { CartLink } from "@/components/cart-link";
 import { Button } from "@/components/ui/button";
 import { db } from "@/db";
-import { formatPaise, type BuyerType } from "@/lib/pricing";
+import { formatPaise, pricePerKgPaise, type BuyerType } from "@/lib/pricing";
 import { getMarketplaceListings, marketplaceFilterSchema } from "@/server/listings";
 
 const CATEGORIES = [
@@ -26,16 +27,21 @@ interface MarketplaceProps {
     subtitle: string;
     checkoutHref: string;
     searchParams: { q?: string; category?: string };
+    /** Where the farm-direct rice bags live for this buyer type. */
+    riceHref: string;
+    /** Show only rice sold by the bag. */
+    riceBags?: boolean;
 }
 
 /** The live marketplace, priced for restaurants (bulk) or households (home delivery). */
-export async function Marketplace({ buyerType, title, subtitle, checkoutHref, searchParams }: MarketplaceProps) {
+export async function Marketplace({ buyerType, title, subtitle, checkoutHref, searchParams, riceHref, riceBags = false }: MarketplaceProps) {
     const parsed = marketplaceFilterSchema.safeParse({
         buyerType,
         search: searchParams.q || undefined,
-        category: searchParams.category || undefined,
+        category: riceBags ? undefined : searchParams.category || undefined,
+        riceBags: riceBags || undefined,
     });
-    const filter = parsed.success ? parsed.data : { buyerType };
+    const filter = parsed.success ? parsed.data : { buyerType, riceBags };
     const listings = await getMarketplaceListings(db, filter);
 
     return (
@@ -48,6 +54,20 @@ export async function Marketplace({ buyerType, title, subtitle, checkoutHref, se
                 <CartLink href={checkoutHref} />
             </div>
 
+            {!riceBags && (
+                <Link
+                    href={riceHref}
+                    className="flex items-center gap-3 rounded-xl border bg-amber-50 dark:bg-amber-950 px-4 py-3 text-sm hover:shadow-sm transition-shadow"
+                >
+                    <Wheat className="h-5 w-5 text-amber-700 dark:text-amber-300 shrink-0" />
+                    <span className="flex-1">
+                        <span className="font-semibold">Rice bags straight from the farm.</span>{" "}
+                        <span className="text-muted-foreground">10 and 25 kg bags from the grower, with no city store in between.</span>
+                    </span>
+                    <ArrowRight className="h-4 w-4 shrink-0" />
+                </Link>
+            )}
+
             <form className="flex flex-col sm:flex-row gap-2 sm:gap-4" role="search">
                 <div className="relative flex-1">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -59,13 +79,15 @@ export async function Marketplace({ buyerType, title, subtitle, checkoutHref, se
                         aria-label="Search produce or farms"
                     />
                 </div>
-                <select name="category" defaultValue={searchParams.category ?? ""} className={`${inputClass} sm:w-44`} aria-label="Category">
-                    {CATEGORIES.map((c) => (
-                        <option key={c.value} value={c.value}>
-                            {c.label}
-                        </option>
-                    ))}
-                </select>
+                {!riceBags && (
+                    <select name="category" defaultValue={searchParams.category ?? ""} className={`${inputClass} sm:w-44`} aria-label="Category">
+                        {CATEGORIES.map((c) => (
+                            <option key={c.value} value={c.value}>
+                                {c.label}
+                            </option>
+                        ))}
+                    </select>
+                )}
                 <Button type="submit" variant="outline">
                     Search
                 </Button>
@@ -73,7 +95,7 @@ export async function Marketplace({ buyerType, title, subtitle, checkoutHref, se
 
             {listings.length === 0 ? (
                 <div className="rounded-xl border bg-card p-10 text-center text-muted-foreground">
-                    Nothing matches that search right now.
+                    {riceBags ? "No farmer has rice bags listed right now." : "Nothing matches that search right now."}
                 </div>
             ) : (
                 <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
@@ -116,7 +138,8 @@ export async function Marketplace({ buyerType, title, subtitle, checkoutHref, se
                                     <div>
                                         <div className="font-bold text-2xl text-primary">{formatPaise(listing.pricePaise)}</div>
                                         <div className="text-xs text-muted-foreground font-medium">
-                                            per {listing.product.unit}
+                                            per {listing.packSizeKg ? `${listing.packSizeKg} kg ${listing.product.unit}` : listing.product.unit}
+                                            {listing.packSizeKg && ` (${formatPaise(pricePerKgPaise(listing.pricePaise, listing.packSizeKg))}/kg)`}
                                             {listing.minOrder > 1 && ` · min ${listing.minOrder}`} · {listing.quantityAvailable} left
                                         </div>
                                     </div>
