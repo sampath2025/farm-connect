@@ -107,7 +107,8 @@ describe("home delivery orders", () => {
 
         expect(order.subtotalPaise).toBe(4600);
         expect(order.deliveryFeePaise).toBe(4900);
-        expect(order.totalPaise).toBe(9500);
+        expect(order.smallCartFeePaise).toBe(2500);
+        expect(order.totalPaise).toBe(12000);
         const [after] = await handle.db.select().from(deliverySlots).where(eq(deliverySlots.id, slot.id));
         expect(after.booked).toBe(1);
     });
