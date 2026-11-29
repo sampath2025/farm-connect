@@ -13,6 +13,11 @@ export function unitPricePaise(basePricePaise: number, buyerType: BuyerType): nu
     return Math.round(basePricePaise * (1 + MARGIN_RATE[buyerType]));
 }
 
+/** Price per kilogram for a product sold in bags of `packSizeKg`, rounded to the paisa. */
+export function pricePerKgPaise(pricePaise: number, packSizeKg: number): number {
+    return Math.round(pricePaise / packSizeKg);
+}
+
 export interface PricedLine {
     basePricePaise: number;
     quantity: number;

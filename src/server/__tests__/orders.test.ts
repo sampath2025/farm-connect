@@ -37,7 +37,7 @@ describe("marketplace", () => {
         const forHome = await getMarketplaceListings(handle.db, { buyerType: "household" });
         const onions = (list: typeof forHome) => list.find((l) => l.id === "l2")!;
 
-        expect(forRestaurant).toHaveLength(8);
+        expect(forRestaurant).toHaveLength(11);
         expect(onions(forRestaurant).minOrder).toBe(5);
         expect(onions(forHome).minOrder).toBe(1);
         expect(onions(forHome).pricePaise).toBe(4600);

@@ -32,7 +32,7 @@ const timestamps = {
 
 export const userRole = pgEnum("user_role", ["farmer", "restaurant", "customer", "broker", "admin"]);
 export const productCategory = pgEnum("product_category", ["vegetable", "fruit", "herb", "grain", "other"]);
-export const productUnit = pgEnum("product_unit", ["kg", "g", "bunch", "case", "dozen", "box", "piece"]);
+export const productUnit = pgEnum("product_unit", ["kg", "g", "bunch", "case", "dozen", "box", "piece", "bag"]);
 export const listingStatus = pgEnum("listing_status", ["draft", "active", "sold_out", "expired"]);
 export const buyerType = pgEnum("buyer_type", ["restaurant", "household"]);
 export const orderStatus = pgEnum("order_status", [
@@ -215,6 +215,8 @@ export const listings = pgTable(
         minOrderRestaurant: integer("min_order_restaurant").notNull().default(1),
         minOrderHousehold: integer("min_order_household").notNull().default(1),
         basePricePaise: integer("base_price_paise").notNull(),
+        // Weight of one bag for products sold by the bag (rice), so buyers can compare the price per kg.
+        packSizeKg: integer("pack_size_kg"),
         availableFrom: date("available_from", { mode: "string" }).notNull(),
         status: listingStatus("status").notNull().default("active"),
         ...timestamps,
@@ -224,6 +226,7 @@ export const listings = pgTable(
         index("listing_status_idx").on(t.status),
         check("listing_quantity_non_negative", sql`${t.quantityAvailable} >= 0`),
         check("listing_price_positive", sql`${t.basePricePaise} > 0`),
+        check("listing_pack_size_positive", sql`${t.packSizeKg} IS NULL OR ${t.packSizeKg} > 0`),
     ]
 );
 
