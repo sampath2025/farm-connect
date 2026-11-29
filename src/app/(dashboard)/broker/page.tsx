@@ -2,10 +2,12 @@ import { AlertCircle, CheckCircle2, Home, Store, Truck, TrendingUp } from "lucid
 import { BrokerOrderActions } from "@/components/broker/order-actions";
 import { shortOrderId } from "@/components/orders/orders-list";
 import { StatusBadge } from "@/components/orders/status-badge";
+import { PayFarmerForm } from "@/components/payouts/pay-farmer-form";
 import { db } from "@/db";
 import { describeDeliveryDate } from "@/lib/delivery-date";
 import { formatPaise } from "@/lib/pricing";
 import { getOpenOrders, getOrderCountsByStatus } from "@/server/orders";
+import { getDuePayouts, payoutDueOn } from "@/server/payouts";
 import { requireRole } from "@/server/session";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +16,9 @@ const dateFormat = new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "nu
 
 export default async function BrokerPage() {
     await requireRole(["broker"], "/broker");
-    const [orders, counts] = await Promise.all([getOpenOrders(db), getOrderCountsByStatus(db)]);
+    const today = payoutDueOn(new Date(), 0);
+    const [orders, counts, duePayouts] = await Promise.all([getOpenOrders(db), getOrderCountsByStatus(db), getDuePayouts(db, today)]);
+    const dueTotal = duePayouts.reduce((sum, { payout }) => sum + payout.amountPaise, 0);
 
     const openValue = orders.reduce((sum, o) => sum + o.totalPaise, 0);
     const openMargin = orders.reduce((sum, o) => sum + o.marginPaise + o.deliveryFeePaise, 0);
@@ -86,6 +90,33 @@ export default async function BrokerPage() {
                                 </li>
                             );
                         })}
+                    </ul>
+                )}
+            </div>
+
+            <div className="border rounded-xl bg-card shadow-sm">
+                <div className="p-6 border-b flex flex-wrap items-baseline justify-between gap-2">
+                    <h3 className="font-semibold">Farmer payouts due</h3>
+                    <span className="text-sm text-muted-foreground">{formatPaise(dueTotal)} to send today</span>
+                </div>
+                {duePayouts.length === 0 ? (
+                    <p className="p-6 text-sm text-muted-foreground">No farmer is waiting to be paid.</p>
+                ) : (
+                    <ul className="divide-y">
+                        {duePayouts.map(({ payout, farmName }) => (
+                            <li key={payout.id} className="p-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+                                <div>
+                                    <div className="font-medium">{farmName}</div>
+                                    <div className="text-muted-foreground">
+                                        Order #{shortOrderId(payout.orderId)} · due {payout.dueOn}
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-3">
+                                    <span className="font-bold tabular-nums">{formatPaise(payout.amountPaise)}</span>
+                                    <PayFarmerForm payoutId={payout.id} />
+                                </div>
+                            </li>
+                        ))}
                     </ul>
                 )}
             </div>

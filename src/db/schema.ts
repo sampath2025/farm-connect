@@ -44,6 +44,7 @@ export const orderStatus = pgEnum("order_status", [
 ]);
 export const paymentMethod = pgEnum("payment_method", ["cash_on_delivery", "online"]);
 export const paymentStatus = pgEnum("payment_status", ["unpaid", "paid", "refunded"]);
+export const payoutStatus = pgEnum("payout_status", ["pending", "paid"]);
 export const deliveryStatus = pgEnum("delivery_status", [
     "scheduled",
     "picked_up",
@@ -310,6 +311,34 @@ export const deliveries = pgTable(
     (t) => [uniqueIndex("delivery_order_idx").on(t.orderId), index("delivery_broker_idx").on(t.brokerId)]
 );
 
+// --- Farmer payouts ---
+
+// One payout per farm per delivered order: the farmer's base price for their lines, paid the day after delivery.
+export const payouts = pgTable(
+    "payout",
+    {
+        id: id(),
+        farmId: text("farm_id")
+            .notNull()
+            .references(() => farms.id),
+        orderId: text("order_id")
+            .notNull()
+            .references(() => orders.id),
+        amountPaise: integer("amount_paise").notNull(),
+        dueOn: date("due_on", { mode: "string" }).notNull(),
+        status: payoutStatus("status").notNull().default("pending"),
+        paidAt: timestamp("paid_at", { withTimezone: true }),
+        // Bank or UPI transfer reference entered by whoever paid it.
+        reference: text("reference"),
+        ...timestamps,
+    },
+    (t) => [
+        uniqueIndex("payout_farm_order_idx").on(t.farmId, t.orderId),
+        index("payout_status_due_idx").on(t.status, t.dueOn),
+        check("payout_amount_positive", sql`${t.amountPaise} > 0`),
+    ]
+);
+
 // --- Relations ---
 
 export const usersRelations = relations(users, ({ many }) => ({
@@ -337,6 +366,12 @@ export const addressesRelations = relations(addresses, ({ one }) => ({
 export const farmsRelations = relations(farms, ({ one, many }) => ({
     owner: one(users, { fields: [farms.ownerId], references: [users.id] }),
     listings: many(listings),
+    payouts: many(payouts),
+}));
+
+export const payoutsRelations = relations(payouts, ({ one }) => ({
+    farm: one(farms, { fields: [payouts.farmId], references: [farms.id] }),
+    order: one(orders, { fields: [payouts.orderId], references: [orders.id] }),
 }));
 
 export const restaurantsRelations = relations(restaurants, ({ one }) => ({
