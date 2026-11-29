@@ -1,12 +1,14 @@
 import Image from "next/image";
 import { Package, ClipboardList } from "lucide-react";
 import { FarmSetupForm, ListingActions, NewListingForm } from "@/components/farmer/forms";
+import { HarvestList } from "@/components/farmer/harvest-list";
 import { StatusBadge } from "@/components/orders/status-badge";
 import { shortOrderId } from "@/components/orders/orders-list";
 import { db } from "@/db";
+import { addDays, cutoffFor, describeDeliveryDate, istDate } from "@/lib/delivery-date";
 import { formatPaise } from "@/lib/pricing";
 import { getListingsForFarmer, getProducts } from "@/server/listings";
-import { getOrdersForFarmer } from "@/server/orders";
+import { getHarvestList, getOrdersForFarmer } from "@/server/orders";
 import { getFarmsForOwner } from "@/server/profile";
 import { requireRole } from "@/server/session";
 
@@ -29,16 +31,19 @@ export default async function FarmerPage() {
         );
     }
 
-    const [rows, products, orders] = await Promise.all([
+    const now = new Date();
+    const harvestDate = addDays(istDate(now), 1);
+    const harvestCutoff = cutoffFor(harvestDate);
+    const [rows, products, orders, harvest] = await Promise.all([
         getListingsForFarmer(db, user.id),
         getProducts(db),
         getOrdersForFarmer(db, user.id),
+        getHarvestList(db, user.id, harvestDate),
     ]);
 
     // What the farmer earns is their base price; the margin and delivery fee go to the delivery partner.
     const earnings = (lines: (typeof orders)[number]["lines"]) =>
         lines.reduce((sum, { item }) => sum + item.basePricePaise * item.quantity, 0);
-    const now = new Date();
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
     const revenueThisMonth = orders
         .filter(({ order }) => order.status === "delivered" && order.updatedAt >= monthStart)
@@ -154,6 +159,8 @@ export default async function FarmerPage() {
 
             {/* Right Sidebar - Mission Cards */}
             <div className="space-y-4">
+                <HarvestList rows={harvest} dayLabel={describeDeliveryDate(harvestDate, now)} cutoff={harvestCutoff} closed={now >= harvestCutoff} />
+
                 {/* Mission & Goals */}
                 <div className="p-6 rounded-xl border bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950 dark:to-emerald-950 shadow-sm">
                     <h3 className="font-bold text-lg mb-3 flex items-center gap-2">
