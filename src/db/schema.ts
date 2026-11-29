@@ -42,8 +42,9 @@ export const orderStatus = pgEnum("order_status", [
     "delivered",
     "cancelled",
 ]);
-export const paymentMethod = pgEnum("payment_method", ["cash_on_delivery", "online"]);
+export const paymentMethod = pgEnum("payment_method", ["cash_on_delivery", "online", "credit"]);
 export const paymentStatus = pgEnum("payment_status", ["unpaid", "paid", "refunded"]);
+export const payoutStatus = pgEnum("payout_status", ["pending", "paid"]);
 export const deliveryStatus = pgEnum("delivery_status", [
     "scheduled",
     "picked_up",
@@ -178,9 +179,11 @@ export const restaurants = pgTable(
         name: text("name").notNull(),
         cuisine: text("cuisine"),
         addressId: text("address_id").references(() => addresses.id),
+        /** How much a restaurant can owe on pay-later orders at once. New restaurants start at ₹25,000. */
+        creditLimitPaise: integer("credit_limit_paise").notNull().default(2_500_000),
         ...timestamps,
     },
-    (t) => [index("restaurant_owner_idx").on(t.ownerId)]
+    (t) => [index("restaurant_owner_idx").on(t.ownerId), check("restaurant_credit_limit_non_negative", sql`${t.creditLimitPaise} >= 0`)]
 );
 
 // --- Catalogue ---
@@ -258,6 +261,8 @@ export const orders = pgTable(
             .notNull()
             .references(() => addresses.id),
         deliverySlotId: text("delivery_slot_id").references(() => deliverySlots.id),
+        // The day the order arrives: the next-morning route for restaurants, the slot's day for households.
+        deliveryDate: date("delivery_date", { mode: "string" }),
         status: orderStatus("status").notNull().default("pending"),
         subtotalPaise: integer("subtotal_paise").notNull(),
         marginPaise: integer("margin_paise").notNull(),
@@ -266,10 +271,17 @@ export const orders = pgTable(
         totalPaise: integer("total_paise").notNull(),
         paymentMethod: paymentMethod("payment_method").notNull().default("cash_on_delivery"),
         paymentStatus: paymentStatus("payment_status").notNull().default("unpaid"),
+        /** For pay-later orders, the day the restaurant's payment is due. */
+        paymentDueOn: date("payment_due_on", { mode: "string" }),
+        paidAt: timestamp("paid_at", { withTimezone: true }),
         notes: text("notes"),
         ...timestamps,
     },
-    (t) => [index("order_buyer_idx").on(t.buyerId), index("order_status_idx").on(t.status)]
+    (t) => [
+        index("order_buyer_idx").on(t.buyerId),
+        index("order_status_idx").on(t.status),
+        index("order_delivery_date_idx").on(t.deliveryDate),
+    ]
 );
 
 export const orderItems = pgTable(
@@ -305,6 +317,34 @@ export const deliveries = pgTable(
     (t) => [uniqueIndex("delivery_order_idx").on(t.orderId), index("delivery_broker_idx").on(t.brokerId)]
 );
 
+// --- Farmer payouts ---
+
+// One payout per farm per delivered order: the farmer's base price for their lines, paid the day after delivery.
+export const payouts = pgTable(
+    "payout",
+    {
+        id: id(),
+        farmId: text("farm_id")
+            .notNull()
+            .references(() => farms.id),
+        orderId: text("order_id")
+            .notNull()
+            .references(() => orders.id),
+        amountPaise: integer("amount_paise").notNull(),
+        dueOn: date("due_on", { mode: "string" }).notNull(),
+        status: payoutStatus("status").notNull().default("pending"),
+        paidAt: timestamp("paid_at", { withTimezone: true }),
+        // Bank or UPI transfer reference entered by whoever paid it.
+        reference: text("reference"),
+        ...timestamps,
+    },
+    (t) => [
+        uniqueIndex("payout_farm_order_idx").on(t.farmId, t.orderId),
+        index("payout_status_due_idx").on(t.status, t.dueOn),
+        check("payout_amount_positive", sql`${t.amountPaise} > 0`),
+    ]
+);
+
 // --- Relations ---
 
 export const usersRelations = relations(users, ({ many }) => ({
@@ -332,6 +372,12 @@ export const addressesRelations = relations(addresses, ({ one }) => ({
 export const farmsRelations = relations(farms, ({ one, many }) => ({
     owner: one(users, { fields: [farms.ownerId], references: [users.id] }),
     listings: many(listings),
+    payouts: many(payouts),
+}));
+
+export const payoutsRelations = relations(payouts, ({ one }) => ({
+    farm: one(farms, { fields: [payouts.farmId], references: [farms.id] }),
+    order: one(orders, { fields: [payouts.orderId], references: [orders.id] }),
 }));
 
 export const restaurantsRelations = relations(restaurants, ({ one }) => ({
