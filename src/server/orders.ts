@@ -14,6 +14,7 @@ import {
 } from "@/db/schema";
 import { priceOrder, unitPricePaise } from "@/lib/pricing";
 import { DomainError } from "./errors";
+import { createPayoutsForOrder } from "./payouts";
 
 export const placeOrderSchema = z
     .object({
@@ -257,6 +258,7 @@ export async function updateOrderStatus(
                       ? { status: "failed" as const }
                       : null;
         if (delivery) await tx.update(deliveries).set(delivery).where(eq(deliveries.orderId, orderId));
+        if (next === "delivered") await createPayoutsForOrder(tx, orderId, now);
 
         const paid = next === "delivered" && order.paymentMethod === "cash_on_delivery";
         const [updated] = await tx

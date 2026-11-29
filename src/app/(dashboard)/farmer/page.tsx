@@ -2,11 +2,13 @@ import Image from "next/image";
 import { Package, ClipboardList } from "lucide-react";
 import { FarmSetupForm, ListingActions, NewListingForm } from "@/components/farmer/forms";
 import { StatusBadge } from "@/components/orders/status-badge";
+import { FarmerPayouts } from "@/components/payouts/farmer-payouts";
 import { shortOrderId } from "@/components/orders/orders-list";
 import { db } from "@/db";
 import { formatPaise } from "@/lib/pricing";
 import { getListingsForFarmer, getProducts } from "@/server/listings";
 import { getOrdersForFarmer } from "@/server/orders";
+import { getPayoutsForFarmer } from "@/server/payouts";
 import { getFarmsForOwner } from "@/server/profile";
 import { requireRole } from "@/server/session";
 
@@ -29,10 +31,11 @@ export default async function FarmerPage() {
         );
     }
 
-    const [rows, products, orders] = await Promise.all([
+    const [rows, products, orders, payoutSummary] = await Promise.all([
         getListingsForFarmer(db, user.id),
         getProducts(db),
         getOrdersForFarmer(db, user.id),
+        getPayoutsForFarmer(db, user.id),
     ]);
 
     // What the farmer earns is their base price; the margin and delivery fee go to the delivery partner.
@@ -154,6 +157,8 @@ export default async function FarmerPage() {
 
             {/* Right Sidebar - Mission Cards */}
             <div className="space-y-4">
+                <FarmerPayouts summary={payoutSummary} />
+
                 {/* Mission & Goals */}
                 <div className="p-6 rounded-xl border bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950 dark:to-emerald-950 shadow-sm">
                     <h3 className="font-bold text-lg mb-3 flex items-center gap-2">
@@ -176,7 +181,7 @@ export default async function FarmerPage() {
                         </li>
                         <li className="flex items-start gap-2">
                             <span className="text-green-600 dark:text-green-400 mt-0.5">✓</span>
-                            <span>Instant payment upon delivery</span>
+                            <span>Paid the day after delivery</span>
                         </li>
                         <li className="flex items-start gap-2">
                             <span className="text-green-600 dark:text-green-400 mt-0.5">✓</span>
