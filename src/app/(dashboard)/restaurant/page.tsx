@@ -1,10 +1,18 @@
 import { InteractiveButton } from "@/components/interactive-button";
 import { AddToCartButton } from "@/components/add-to-cart-button";
-import { MOCK_LISTINGS, MOCK_PRODUCTS, MOCK_USERS } from "@/lib/mock-data";
+import { db } from "@/db";
+import { formatPaise } from "@/lib/pricing";
+import { getMarketplaceListings } from "@/server/listings";
+import type { Listing } from "@/types";
 import { ShoppingCart, Search, Filter } from "lucide-react";
 import Image from "next/image";
 
-export default function RestaurantPage() {
+// Reads live stock from the database on every request.
+export const dynamic = "force-dynamic";
+
+export default async function RestaurantPage() {
+    const marketplace = await getMarketplaceListings(db, { buyerType: "restaurant" });
+
     return (
         <div className="grid lg:grid-cols-[1fr_320px] gap-6">
             {/* Main Content */}
@@ -35,16 +43,26 @@ export default function RestaurantPage() {
 
                 {/* Product Grid */}
                 <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                    {MOCK_LISTINGS.map((listing) => {
-                        const product = MOCK_PRODUCTS.find(p => p.id === listing.productId);
-                        const farmer = MOCK_USERS.find(u => u.id === listing.farmerId);
+                    {marketplace.map((listing) => {
+                        const { product, farm } = listing;
+                        // The cart still works on the prototype's Listing shape until it moves to the server.
+                        const cartListing: Listing = {
+                            id: listing.id,
+                            farmerId: farm.id,
+                            productId: product.id,
+                            productName: listing.title,
+                            quantity: listing.quantityAvailable,
+                            availableDate: listing.availableFrom,
+                            basePrice: listing.basePricePaise / 100,
+                            status: "active",
+                        };
 
                         return (
                             <div key={listing.id} className="group relative rounded-xl border bg-card shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col">
                                 <div className="aspect-[4/3] bg-muted relative overflow-hidden">
                                     <Image
-                                        src={product?.imageUrl || ""}
-                                        alt={product?.name || "Product Image"}
+                                        src={product.imageUrl || ""}
+                                        alt={product.name}
                                         fill
                                         className="object-cover transition-transform duration-500 group-hover:scale-110"
                                     />
@@ -52,36 +70,33 @@ export default function RestaurantPage() {
                                     {/* Badges */}
                                     <div className="absolute top-3 left-3 flex gap-2">
                                         <span className="bg-background/90 backdrop-blur px-2 py-1 rounded-full text-xs font-semibold shadow-sm border flex items-center gap-1">
-                                            {product?.category === 'vegetable' ? '🥬' : product?.category === 'fruit' ? '🍎' : '🌿'}
-                                            <span className="capitalize">{product?.category}</span>
+                                            {product.category === 'vegetable' ? '🥬' : product.category === 'fruit' ? '🍎' : '🌿'}
+                                            <span className="capitalize">{product.category}</span>
                                         </span>
                                     </div>
 
                                     <div className="absolute top-3 right-3 bg-background/90 backdrop-blur px-2 py-1 rounded-md text-xs font-medium shadow-sm border">
-                                        Available: {new Date(listing.availableDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                                        Available: {new Date(listing.availableFrom).toLocaleDateString("en-IN", { month: 'short', day: 'numeric' })}
                                     </div>
                                 </div>
 
                                 <div className="p-5 flex-1 flex flex-col">
                                     <div className="flex justify-between items-start mb-3">
                                         <div>
-                                            <h3 className="font-bold text-lg tracking-tight text-foreground line-clamp-1">{listing.productName}</h3>
+                                            <h3 className="font-bold text-lg tracking-tight text-foreground line-clamp-1">{listing.title}</h3>
                                             <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground">
-                                                <div className="relative w-5 h-5 rounded-full overflow-hidden">
-                                                    <Image src={farmer?.avatarUrl || ""} alt={farmer?.name || ""} fill className="object-cover" />
-                                                </div>
-                                                <span className="line-clamp-1">{farmer?.name}</span>
+                                                <span className="line-clamp-1">{farm.name}, {farm.district}</span>
                                             </div>
                                         </div>
                                     </div>
 
                                     <div className="mt-auto pt-4 border-t flex items-center justify-between gap-4">
                                         <div>
-                                            <div className="font-bold text-2xl text-primary">₹{(listing.basePrice * 1.15).toFixed(2)}</div>
-                                            <div className="text-xs text-muted-foreground font-medium">per {product?.unit}</div>
+                                            <div className="font-bold text-2xl text-primary">{formatPaise(listing.pricePaise)}</div>
+                                            <div className="text-xs text-muted-foreground font-medium">per {product.unit} · min {listing.minOrder}</div>
                                         </div>
                                         <div className="w-32">
-                                            <AddToCartButton listing={listing} />
+                                            <AddToCartButton listing={cartListing} />
                                         </div>
                                     </div>
                                 </div>

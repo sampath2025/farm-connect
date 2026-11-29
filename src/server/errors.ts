@@ -1,0 +1,21 @@
+export type DomainErrorCode =
+    | "not_found"
+    | "forbidden"
+    | "invalid_input"
+    | "out_of_stock"
+    | "below_minimum"
+    | "listing_unavailable"
+    | "slot_full"
+    | "slot_wrong_zone"
+    | "invalid_transition";
+
+/** An expected business-rule failure that can be shown to the user. */
+export class DomainError extends Error {
+    constructor(
+        public readonly code: DomainErrorCode,
+        message: string
+    ) {
+        super(message);
+        this.name = "DomainError";
+    }
+}
