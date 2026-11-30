@@ -1,103 +1,53 @@
-"use client";
-
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { ClipboardList, LayoutDashboard, Leaf, ShoppingBasket, Sprout, Truck, Wheat } from "lucide-react";
+import { Leaf } from "lucide-react";
+import { MobileTabBar, SidebarNav } from "@/components/app-shell/app-nav";
 import { SignOutButton } from "@/components/sign-out-button";
-import { authClient } from "@/lib/auth-client";
 import { ROLE_LABELS, type Role } from "@/lib/roles";
+import { getCurrentUser } from "@/server/session";
 
-const NAV: Record<Role, { href: string; label: string; icon: typeof Leaf }[]> = {
-    farmer: [{ href: "/farmer", label: "My farm", icon: LayoutDashboard }],
-    restaurant: [
-        { href: "/restaurant", label: "Marketplace", icon: ShoppingBasket },
-        { href: "/restaurant/rice", label: "Rice bags", icon: Wheat },
-        { href: "/restaurant/orders", label: "Orders", icon: ClipboardList },
-    ],
-    customer: [
-        { href: "/shop", label: "Shop", icon: ShoppingBasket },
-        { href: "/shop/rice", label: "Rice bags", icon: Wheat },
-        { href: "/shop/orders", label: "My orders", icon: ClipboardList },
-    ],
-    broker: [{ href: "/broker", label: "Deliveries", icon: Truck }],
-    admin: [
-        { href: "/farmer", label: "Farmer view", icon: LayoutDashboard },
-        { href: "/restaurant", label: "Restaurant view", icon: ShoppingBasket },
-        { href: "/broker", label: "Deliveries", icon: Truck },
-    ],
-};
-
-export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-    const pathname = usePathname();
-    const { data: session } = authClient.useSession();
-    const role = (session?.user.role ?? null) as Role | null;
-    const links = role ? (NAV[role] ?? []) : [];
-    const initial = session?.user.name?.trim().charAt(0).toUpperCase();
-
-    const linkClass = (href: string) =>
-        `flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-md transition-colors hover:bg-accent hover:text-accent-foreground ${
-            pathname === href ? "bg-accent/60 text-accent-foreground" : ""
-        }`;
+/**
+ * The signed-in app shell. It reads the session on the server, so the sidebar and tab bar
+ * arrive with the page instead of appearing after a client-side session fetch.
+ * Each role's own layout (farmer/, restaurant/, shop/, broker/) still enforces access.
+ */
+export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
+    const user = await getCurrentUser();
+    const role = (user?.role ?? null) as Role | null;
+    const roleLabel = role ? ROLE_LABELS[role] : null;
+    const initial = user?.name?.trim().charAt(0).toUpperCase();
 
     return (
-        <div className="flex min-h-screen bg-muted/20">
-            <aside className="w-64 bg-card border-r hidden md:flex flex-col">
-                <div className="h-16 flex items-center px-6 border-b">
-                    <Link href="/" className="flex items-center gap-2 font-bold text-xl text-primary">
-                        <Leaf className="h-6 w-6" />
-                        <span>FarmConnect</span>
-                    </Link>
+        <div className="flex min-h-dvh bg-muted/30">
+            <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-border/70 bg-card md:flex">
+                <div className="flex h-16 items-center border-b border-border/70 px-6">
+                    <Logo />
                 </div>
-
-                <nav className="flex-1 p-4 space-y-1">
-                    {role && (
-                        <div className="px-2 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{ROLE_LABELS[role]}</div>
-                    )}
-                    {links.map(({ href, label, icon: Icon }) => (
-                        <Link key={href} href={href} className={linkClass(href)}>
-                            <Icon className="h-4 w-4" />
-                            {label}
-                        </Link>
-                    ))}
-
-                    <div className="mt-8 px-2 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Resources</div>
-                    <Link href="/vertical-farming" className={linkClass("/vertical-farming")}>
-                        <Sprout className="h-4 w-4" />
-                        Vertical Farming
-                    </Link>
-                </nav>
-
-                {session && (
-                    <div className="p-4 border-t">
+                <SidebarNav role={role} roleLabel={roleLabel} />
+                {user && (
+                    <div className="border-t border-border/70 p-4">
                         <SignOutButton />
                     </div>
                 )}
             </aside>
 
-            <main className="flex-1 flex flex-col min-w-0">
-                <header className="h-16 border-b bg-card/50 backdrop-blur flex items-center justify-between px-4 md:px-6 sticky top-0 z-10">
-                    <div className="flex items-center gap-3">
-                        <Link href="/" className="flex items-center gap-2 font-bold text-lg text-primary md:hidden">
-                            <Leaf className="h-5 w-5" />
-                            <span>FarmConnect</span>
-                        </Link>
-                        <nav className="flex gap-3 md:hidden text-sm">
-                            {links.map(({ href, label }) => (
-                                <Link key={href} href={href} className={pathname === href ? "font-semibold" : "text-muted-foreground"}>
-                                    {label}
-                                </Link>
-                            ))}
-                        </nav>
+            <div className="flex min-w-0 flex-1 flex-col">
+                <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border/70 bg-card/80 px-4 backdrop-blur-xl md:px-6">
+                    <div className="md:hidden">
+                        <Logo />
                     </div>
-                    <div className="flex items-center gap-3">
-                        {session ? (
+                    <p className="hidden text-sm text-muted-foreground md:block">{roleLabel ?? ""}</p>
+                    <div className="flex items-center gap-2">
+                        {user ? (
                             <>
-                                <span className="hidden sm:block text-sm text-muted-foreground">{session.user.name}</span>
-                                <div
-                                    className="h-8 w-8 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center text-sm font-semibold text-primary"
+                                <span className="hidden text-sm text-muted-foreground sm:block">{user.name}</span>
+                                <span
                                     aria-hidden
+                                    className="flex h-8 w-8 items-center justify-center rounded-full border border-primary/20 bg-primary/10 text-sm font-semibold text-primary"
                                 >
                                     {initial}
+                                </span>
+                                <div className="md:hidden">
+                                    <SignOutButton compact />
                                 </div>
                             </>
                         ) : (
@@ -107,8 +57,21 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                         )}
                     </div>
                 </header>
-                <div className="p-4 md:p-6 max-w-7xl mx-auto w-full">{children}</div>
-            </main>
+                <main className={`mx-auto w-full max-w-7xl flex-1 p-4 md:p-6 ${role ? "pb-24 md:pb-6" : ""}`}>{children}</main>
+            </div>
+
+            <MobileTabBar role={role} />
         </div>
+    );
+}
+
+function Logo() {
+    return (
+        <Link href="/" className="flex items-center gap-2 text-lg font-semibold tracking-tight text-primary">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                <Leaf className="h-4 w-4" />
+            </span>
+            FarmConnect
+        </Link>
     );
 }
