@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { Leaf } from "lucide-react";
 import { MobileTabBar, SidebarNav } from "@/components/app-shell/app-nav";
+import { RoleSwitcher } from "@/components/app-shell/role-switcher";
 import { SignOutButton } from "@/components/sign-out-button";
+import { demoAccountFor, SHOW_DEMO_ACCOUNTS } from "@/lib/demo";
 import { ROLE_LABELS, type Role } from "@/lib/roles";
 import { getCurrentUser } from "@/server/session";
 
@@ -15,6 +17,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
     const role = (user?.role ?? null) as Role | null;
     const roleLabel = role ? ROLE_LABELS[role] : null;
     const initial = user?.name?.trim().charAt(0).toUpperCase();
+    // Demo mode: a signed-in demo account can jump to any other demo role from the header.
+    const demo = SHOW_DEMO_ACCOUNTS ? demoAccountFor(user?.email) : undefined;
 
     return (
         <div className="flex min-h-dvh bg-muted/30">
@@ -35,14 +39,15 @@ export default async function DashboardLayout({ children }: { children: React.Re
                     <div className="md:hidden">
                         <Logo />
                     </div>
-                    <p className="hidden text-sm text-muted-foreground md:block">{roleLabel ?? ""}</p>
+                    <p className="hidden text-sm text-muted-foreground md:block">{demo ? "Demo mode" : (roleLabel ?? "")}</p>
                     <div className="flex items-center gap-2">
                         {user ? (
                             <>
-                                <span className="hidden text-sm text-muted-foreground sm:block">{user.name}</span>
+                                {demo && <RoleSwitcher current={demo.role} />}
+                                <span className="hidden text-sm text-muted-foreground lg:block">{user.name}</span>
                                 <span
                                     aria-hidden
-                                    className="flex h-8 w-8 items-center justify-center rounded-full border border-primary/20 bg-primary/10 text-sm font-semibold text-primary"
+                                    className={`${demo ? "hidden sm:flex" : "flex"} h-8 w-8 items-center justify-center rounded-full border border-primary/20 bg-primary/10 text-sm font-semibold text-primary`}
                                 >
                                     {initial}
                                 </span>

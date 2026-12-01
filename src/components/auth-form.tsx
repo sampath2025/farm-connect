@@ -4,18 +4,10 @@ import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { authClient } from "@/lib/auth-client";
+import { authClient, friendlyAuthError as friendlyError } from "@/lib/auth-client";
+import { DEMO_ACCOUNTS, DEMO_PASSWORD, SHOW_DEMO_ACCOUNTS } from "@/lib/demo";
 import { homeFor, ROLE_LABELS, SELF_SIGNUP_ROLES } from "@/lib/roles";
 
-// Seeded by `npm run db:seed`. Shown in development, and on a deployed demo with NEXT_PUBLIC_DEMO_MODE=true.
-const SHOW_DEMO_ACCOUNTS = process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_DEMO_MODE === "true";
-export const DEMO_ACCOUNTS = [
-    { role: "farmer", label: "Farmer", email: "kisan@example.com" },
-    { role: "restaurant", label: "Restaurant", email: "chef@example.com" },
-    { role: "customer", label: "Home delivery", email: "priya@example.com" },
-    { role: "broker", label: "Delivery partner", email: "broker@example.com" },
-] as const;
-const DEMO_PASSWORD = "farmconnect-demo";
 
 const inputClass =
     "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
@@ -152,10 +144,4 @@ export function AuthForm({ next, demoRole }: { next: string | null; demoRole?: s
             )}
         </div>
     );
-}
-
-/** Better Auth allows a few sign-in tries in a short window; say so plainly instead of a bare status. */
-function friendlyError(error: { status?: number; message?: string }) {
-    if (error.status === 429) return "Too many tries in a row. Wait about 10 seconds, then try again.";
-    return error.message ?? "Something went wrong. Please try again.";
 }
