@@ -44,6 +44,12 @@ export function createAuth(db: Database, options: { nextCookies?: boolean; secre
         trustedOrigins: vercelOrigins(),
         database: drizzleAdapter(db, { provider: "pg", schema, usePlural: true }),
         emailAndPassword: { enabled: true, minPasswordLength: 8 },
+        rateLimit: {
+            // Better Auth's default allows 3 sign-ins, then blocks until 10 quiet seconds pass. Someone
+            // trying the demo roles one after another hit that on the fourth tap. 20 a minute per
+            // address still stops password guessing.
+            customRules: { "/sign-in/email": { window: 60, max: 20 } },
+        },
         user: {
             additionalFields: {
                 role: { type: "string", required: false, defaultValue: "customer", input: true },

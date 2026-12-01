@@ -1,0 +1,78 @@
+# Architecture
+
+Farm Connect is one Next.js app (App Router) with a Postgres database. Code is split into four layers, and each layer only calls the one below it.
+
+```
+src/app            routes and pages (server components by default)
+   │  calls
+src/server/actions server actions: auth check, input parsing, run(), revalidate
+   │  calls
+src/server/*.ts    domain modules: pricing, orders, checkout, credit, payouts, bundles…
+   │  calls
+src/db             Drizzle schema, client (Postgres or PGlite) and seed
+```
+
+`src/lib` holds code that has no server dependencies and is safe in the browser: pricing maths, delivery dates, roles, navigation. `src/components` holds UI, grouped by feature.
+
+## Routes
+
+| Path | Who | Notes |
+| --- | --- | --- |
+| `/` | everyone | Static landing page. Role cards link to `/login?demo=<role>`. |
+| `/login` | everyone | Sign in and sign up. In demo mode the role buttons fill in a demo account. |
+| `/farmer` | farmer | Listings, orders to pack, payouts. |
+| `/restaurant`, `/restaurant/rice`, `/restaurant/orders` | restaurant | Bulk marketplace, rice bags straight from farms, order history and pay-later credit. |
+| `/shop`, `/shop/rice`, `/shop/orders` | customer | Home delivery, bundles, rice bags, orders. |
+| `/broker` | delivery partner | Deliveries to run. |
+| `/api/auth/*`, `/api/health` | — | Better Auth and a health check for uptime monitors. |
+
+## Access control
+
+Access is checked on the server, twice:
+
+1. Each role's layout (`farmer/layout.tsx` and the others) calls `requireRole()`, which sends signed-out visitors to `/login?next=…` and other roles to their own home. Admins can open every dashboard.
+2. Each server action calls `requireRole()` again, because an action can be posted to directly without loading the page.
+
+The shared `(dashboard)/layout.tsx` only reads the session to draw the navigation. It never decides access.
+
+## App shell and navigation
+
+- `src/lib/navigation.ts` is the one list of links per role (`NAV`). The sidebar, the mobile tab bar and the tests all read it, so adding a page means adding one line.
+- `(dashboard)/layout.tsx` is a server component. It reads the user with `getCurrentUser()`, so the navigation is in the first HTML response and doesn't flash in after a client-side session fetch.
+- `components/app-shell/app-nav.tsx` holds the two client pieces: `SidebarNav` on desktop and `MobileTabBar` on phones. They only need the current path to highlight the active link (`activeHref` picks the most specific match). Icons are imported on the client side because components can't be passed from server to client.
+
+## Server actions
+
+Every action follows the same shape:
+
+```ts
+export async function placeOrderAction(input: CheckoutInput) {
+    const user = await requireRole(["restaurant", "customer"], "/");   // who is buying
+    return run(async () => {
+        const order = await placeOrder(db, {                           // domain module
+            buyerId: user.id,
+            buyerType: user.role === "restaurant" ? "restaurant" : "household",
+            items: input.items,
+            // …prices, payment method and delivery are decided here, never by the browser
+        });
+        revalidatePath("/shop", "layout");
+        return { orderId: order.id };
+    });
+}
+```
+
+`run()` turns a `DomainError` or a zod error into `{ ok: false, error }` for the UI to show, lets `redirect()` and `notFound()` through, and logs anything unexpected without leaking it to the user.
+
+## Money
+
+All amounts are integer paise. `src/lib/pricing.ts` is the only place that applies the 15% margin, the zone delivery fee and the ₹25 small-cart fee, and it is covered by unit tests. The farmer's base price is stored; buyer prices are always computed.
+
+## Data
+
+- Drizzle schema in `src/db/schema.ts`, migrations in `drizzle/`.
+- `DATABASE_URL` set: Postgres (Neon in production). Not set: PGlite in `.data/pglite`, so the app runs locally with no setup.
+- `npm run db:seed` loads demo farms, products, bundles, rice bags and the four demo accounts when `NEXT_PUBLIC_DEMO_MODE=true`.
+
+## Tests
+
+`npm test` runs vitest: pricing, delivery dates, navigation and the domain modules against PGlite. CI runs lint, type check, tests and a production build on every pull request.
