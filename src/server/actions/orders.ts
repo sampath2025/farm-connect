@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { advanceOrderAsBroker, cancelOrderAsBuyer, placeOrder } from "../orders";
+import { advanceOrderAsBroker, advanceRunAsBroker, cancelOrderAsBuyer, placeOrder } from "../orders";
 import { markCreditPaid } from "../credit";
 import { getReorderLines } from "../reorder";
 import { addAddress, ensureRestaurant, type AddressInput } from "../profile";
@@ -59,13 +59,31 @@ export async function cancelOrderAction(orderId: string) {
     });
 }
 
-export async function advanceOrderAction(orderId: string, next: "confirmed" | "out_for_delivery" | "delivered" | "cancelled") {
+/** One step on one order. Marking it delivered needs the 4-digit code the buyer reads out. */
+export async function advanceOrderAction(orderId: string, next: "confirmed" | "out_for_delivery" | "delivered" | "cancelled", code?: string) {
     const user = await requireRole(["broker"], "/broker");
     return run(async () => {
-        await advanceOrderAsBroker(db, user.id, orderId, next);
-        revalidatePath("/broker");
-        revalidatePath("/farmer");
+        await advanceOrderAsBroker(db, user.id, orderId, next, code);
+        refreshAfterDeliveryStep();
     });
+}
+
+/** One tap for a whole delivery day: confirm every waiting order, or send every confirmed one out. */
+export async function advanceRunAction(deliveryDate: string, next: "confirmed" | "out_for_delivery") {
+    const user = await requireRole(["broker"], "/broker/run");
+    return run(async () => {
+        const moved = await advanceRunAsBroker(db, user.id, deliveryDate, next);
+        refreshAfterDeliveryStep();
+        return { moved };
+    });
+}
+
+function refreshAfterDeliveryStep() {
+    revalidatePath("/broker", "layout");
+    revalidatePath("/farmer");
+    // Buyers see the new status, and the code disappears once delivered.
+    revalidatePath("/shop/orders");
+    revalidatePath("/restaurant/orders");
 }
 
 /** The signed-in buyer's past order, priced for today, ready to put back in the cart. */

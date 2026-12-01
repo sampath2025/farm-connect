@@ -278,6 +278,8 @@ export const orders = pgTable(
         paymentDueOn: date("payment_due_on", { mode: "string" }),
         paidAt: timestamp("paid_at", { withTimezone: true }),
         notes: text("notes"),
+        /** Four digits the buyer reads out at the door. The delivery partner enters it to mark the order delivered. */
+        deliveryCode: text("delivery_code"),
         ...timestamps,
     },
     (t) => [
@@ -374,6 +376,7 @@ export const addressesRelations = relations(addresses, ({ one }) => ({
 
 export const farmsRelations = relations(farms, ({ one, many }) => ({
     owner: one(users, { fields: [farms.ownerId], references: [users.id] }),
+    address: one(addresses, { fields: [farms.addressId], references: [addresses.id] }),
     listings: many(listings),
     payouts: many(payouts),
 }));

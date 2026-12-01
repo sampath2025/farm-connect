@@ -1,4 +1,5 @@
-import { AlertCircle, CheckCircle2, Home, Store, Truck, TrendingUp } from "lucide-react";
+import Link from "next/link";
+import { AlertCircle, ArrowRight, CheckCircle2, Home, Route, Store, Truck, TrendingUp } from "lucide-react";
 import { BrokerOrderActions } from "@/components/broker/order-actions";
 import { MarkCreditPaid } from "@/components/credit/mark-credit-paid";
 import { shortOrderId } from "@/components/orders/orders-list";
@@ -36,9 +37,19 @@ export default async function BrokerPage() {
 
     return (
         <div className="space-y-6">
-            <div>
-                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Deliveries</h2>
-                <p className="text-muted-foreground">Confirm orders, dispatch them and mark them delivered.</p>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                    <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Deliveries</h2>
+                    <p className="text-muted-foreground">Confirm orders, dispatch them and mark them delivered.</p>
+                </div>
+                <Link
+                    href="/broker/run"
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+                >
+                    <Route className="h-4 w-4" />
+                    Open today&apos;s run
+                    <ArrowRight className="h-4 w-4" />
+                </Link>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -89,7 +100,7 @@ export default async function BrokerPage() {
                                             <div className="font-bold tabular-nums">{formatPaise(order.totalPaise)}</div>
                                             <div className="text-xs text-muted-foreground">{order.paymentMethod === "credit" ? "Pay later" : "Cash on delivery"}</div>
                                         </div>
-                                        <BrokerOrderActions orderId={order.id} status={order.status} />
+                                        <BrokerOrderActions orderId={order.id} status={order.status} needsCode={order.hasDeliveryCode} />
                                     </div>
                                 </li>
                             );

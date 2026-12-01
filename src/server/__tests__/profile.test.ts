@@ -86,7 +86,7 @@ describe("who can move an order", () => {
         const order = await homeOrder();
         await advanceOrderAsBroker(handle.db, "u3", order.id, "confirmed");
         await advanceOrderAsBroker(handle.db, "u3", order.id, "out_for_delivery");
-        const delivered = await advanceOrderAsBroker(handle.db, "u3", order.id, "delivered");
+        const delivered = await advanceOrderAsBroker(handle.db, "u3", order.id, "delivered", order.deliveryCode!);
         expect(delivered.paymentStatus).toBe("paid");
 
         const [delivery] = await handle.db.select().from(deliveries).where(eq(deliveries.orderId, order.id));
