@@ -47,7 +47,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
                                     {initial}
                                 </span>
                                 <div className="md:hidden">
-                                    <SignOutButton compact />
+                                    <SignOutButton variant="icon" />
                                 </div>
                             </>
                         ) : (

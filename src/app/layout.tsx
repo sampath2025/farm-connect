@@ -29,7 +29,8 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         {children}
-        <Toaster />
+        {/* Top of the screen, so a toast never covers the cart bar or the phone tab bar at the bottom. */}
+        <Toaster position="top-center" richColors closeButton />
       </body>
     </html>
   );
