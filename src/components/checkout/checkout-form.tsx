@@ -78,13 +78,13 @@ export function CheckoutForm({ buyerType, addresses, slotsByZone, shopHref, orde
     }
 
     return (
-        <div className="grid lg:grid-cols-[1fr_340px] gap-6 items-start">
-            <div className="space-y-6">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
+            <div className="min-w-0 space-y-6">
                 <section className="rounded-xl border bg-card">
                     <h3 className="p-4 border-b font-semibold">Items</h3>
                     <ul className="divide-y">
                         {items.map((item) => (
-                            <li key={item.listingId} className="p-4 flex items-center gap-4">
+                            <li key={item.listingId} className="p-4 flex flex-wrap items-center gap-x-4 gap-y-3 sm:flex-nowrap">
                                 <div className="relative h-14 w-14 rounded-md overflow-hidden bg-muted flex-shrink-0">
                                     {item.imageUrl && <Image src={item.imageUrl} alt="" fill sizes="56px" className="object-cover" />}
                                 </div>
@@ -95,19 +95,22 @@ export function CheckoutForm({ buyerType, addresses, slotsByZone, shopHref, orde
                                         {item.minOrder > 1 && ` · min ${item.minOrder}`}
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-1">
-                                    <Button size="icon" variant="outline" className="h-8 w-8" aria-label="Less" disabled={item.quantity <= item.minOrder} onClick={() => updateQuantity(item.listingId, item.quantity - 1)}>
-                                        <Minus className="h-3 w-3" />
-                                    </Button>
-                                    <span className="w-10 text-center text-sm tabular-nums">{item.quantity}</span>
-                                    <Button size="icon" variant="outline" className="h-8 w-8" aria-label="More" disabled={item.quantity >= item.quantityAvailable} onClick={() => updateQuantity(item.listingId, item.quantity + 1)}>
-                                        <Plus className="h-3 w-3" />
+                                {/* On phones the stepper, price and remove button sit on their own line under the name. */}
+                                <div className="flex w-full items-center gap-4 pl-[4.5rem] sm:contents">
+                                    <div className="flex items-center gap-1">
+                                        <Button size="icon" variant="outline" className="h-8 w-8" aria-label="Less" disabled={item.quantity <= item.minOrder} onClick={() => updateQuantity(item.listingId, item.quantity - 1)}>
+                                            <Minus className="h-3 w-3" />
+                                        </Button>
+                                        <span className="w-10 text-center text-sm tabular-nums">{item.quantity}</span>
+                                        <Button size="icon" variant="outline" className="h-8 w-8" aria-label="More" disabled={item.quantity >= item.quantityAvailable} onClick={() => updateQuantity(item.listingId, item.quantity + 1)}>
+                                            <Plus className="h-3 w-3" />
+                                        </Button>
+                                    </div>
+                                    <div className="ml-auto w-24 text-right font-medium tabular-nums sm:ml-0">{formatPaise(item.pricePaise * item.quantity)}</div>
+                                    <Button size="icon" variant="ghost" className="h-8 w-8" aria-label={`Remove ${item.title}`} onClick={() => removeFromCart(item.listingId)}>
+                                        <Trash2 className="h-4 w-4" />
                                     </Button>
                                 </div>
-                                <div className="w-24 text-right font-medium tabular-nums">{formatPaise(item.pricePaise * item.quantity)}</div>
-                                <Button size="icon" variant="ghost" className="h-8 w-8" aria-label={`Remove ${item.title}`} onClick={() => removeFromCart(item.listingId)}>
-                                    <Trash2 className="h-4 w-4" />
-                                </Button>
                             </li>
                         ))}
                     </ul>

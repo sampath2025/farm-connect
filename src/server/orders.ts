@@ -1,4 +1,5 @@
-import { and, asc, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import { randomInt } from "node:crypto";
+import { and, asc, desc, eq, getTableColumns, gte, inArray, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/db/client";
 import {
@@ -17,6 +18,18 @@ import { priceOrder, unitPricePaise } from "@/lib/pricing";
 import { assertCreditAvailable, creditDueOn } from "./credit";
 import { DomainError } from "./errors";
 import { createPayoutsForOrder } from "./payouts";
+
+/** A fresh 4-digit handover code, like "0427". The buyer reads it out when the order arrives. */
+export function generateDeliveryCode(): string {
+    return String(randomInt(0, 10_000)).padStart(4, "0");
+}
+
+/** Whether an order has a handover code, without revealing it: older orders may not. */
+const hasDeliveryCode = () => sql<boolean>`${orders.deliveryCode} is not null`.as("has_delivery_code");
+
+// Order columns without the handover code, for every view except the buyer's own.
+const { deliveryCode: _hiddenCode, ...orderColumnsWithoutCode } = getTableColumns(orders);
+void _hiddenCode;
 
 export const placeOrderSchema = z
     .object({
@@ -149,6 +162,7 @@ export async function placeOrder(db: Database, input: PlaceOrderInput, now = new
                 paymentMethod: data.paymentMethod,
                 paymentDueOn,
                 notes: data.notes,
+                deliveryCode: generateDeliveryCode(),
                 ...totals,
             })
             .returning();
@@ -180,7 +194,7 @@ export async function getOrdersForBuyer(db: Database, buyerId: string) {
 /** Orders that include at least one of this farmer's listings, with only that farmer's lines. */
 export async function getOrdersForFarmer(db: Database, farmerId: string) {
     const rows = await db
-        .select({ order: orders, item: orderItems, listing: listings })
+        .select({ order: orderColumnsWithoutCode, item: orderItems, listing: listings })
         .from(orderItems)
         .innerJoin(orders, eq(orderItems.orderId, orders.id))
         .innerJoin(listings, eq(orderItems.listingId, listings.id))
@@ -188,7 +202,8 @@ export async function getOrdersForFarmer(db: Database, farmerId: string) {
         .where(eq(farms.ownerId, farmerId))
         .orderBy(desc(orders.createdAt));
 
-    const grouped = new Map<string, { order: typeof orders.$inferSelect; lines: { item: typeof orderItems.$inferSelect; listing: typeof listings.$inferSelect }[] }>();
+    type FarmerOrder = Omit<typeof orders.$inferSelect, "deliveryCode">;
+    const grouped = new Map<string, { order: FarmerOrder; lines: { item: typeof orderItems.$inferSelect; listing: typeof listings.$inferSelect }[] }>();
     for (const { order, item, listing } of rows) {
         const entry = grouped.get(order.id) ?? { order, lines: [] };
         entry.lines.push({ item, listing });
@@ -228,6 +243,8 @@ export async function getHarvestList(db: Database, farmerId: string, deliveryDat
 /** The delivery partner's board: everything not yet delivered or cancelled. */
 export async function getOpenOrders(db: Database) {
     return db.query.orders.findMany({
+        columns: { deliveryCode: false },
+        extras: { hasDeliveryCode: hasDeliveryCode() },
         where: inArray(orders.status, ["pending", "confirmed", "out_for_delivery"]),
         orderBy: [asc(orders.deliveryDate), desc(orders.createdAt)],
         with: {
@@ -256,7 +273,11 @@ export async function updateOrderStatus(
     orderId: string,
     next: z.infer<typeof orderStatusSchema>,
     brokerId?: string,
-    options: { onlyFrom?: z.infer<typeof orderStatusSchema>[] } = {}
+    options: {
+        onlyFrom?: z.infer<typeof orderStatusSchema>[];
+        /** The code the buyer read out. When set to check, an order with a code is only delivered if it matches. */
+        handover?: { code: string | undefined };
+    } = {}
 ) {
     orderStatusSchema.parse(next);
     return db.transaction(async (tx) => {
@@ -268,6 +289,9 @@ export async function updateOrderStatus(
         }
         if (!allowedTransitions[order.status].includes(next)) {
             throw new DomainError("invalid_transition", `Can't move an order from ${order.status} to ${next}.`);
+        }
+        if (next === "delivered" && options.handover && order.deliveryCode && options.handover.code?.trim() !== order.deliveryCode) {
+            throw new DomainError("wrong_delivery_code", "That code doesn't match. Ask the buyer for the 4-digit code on their order.");
         }
 
         if (next === "cancelled") {
@@ -322,15 +346,88 @@ export async function cancelOrderAsBuyer(db: Database, buyerId: string, orderId:
 
 const brokerSteps = ["confirmed", "out_for_delivery", "delivered", "cancelled"] as const;
 
-/** The delivery partner confirms, dispatches, delivers or cancels an order. */
+/**
+ * The delivery partner confirms, dispatches, delivers or cancels an order. Marking it delivered
+ * needs the buyer's 4-digit code, so an order can't be closed without reaching the buyer.
+ */
 export async function advanceOrderAsBroker(
     db: Database,
     brokerId: string,
     orderId: string,
-    next: (typeof brokerSteps)[number]
+    next: (typeof brokerSteps)[number],
+    code?: string
 ) {
     z.enum(brokerSteps).parse(next);
-    return updateOrderStatus(db, orderId, next, brokerId);
+    return updateOrderStatus(db, orderId, next, brokerId, { handover: { code } });
+}
+
+/**
+ * One tap for a whole run: confirms every pending order for a delivery day, or sends every
+ * confirmed one out once the farm pickups are done. Returns how many orders moved.
+ */
+export async function advanceRunAsBroker(
+    db: Database,
+    brokerId: string,
+    deliveryDate: string,
+    next: "confirmed" | "out_for_delivery"
+) {
+    z.string().regex(/^\d{4}-\d{2}-\d{2}$/).parse(deliveryDate);
+    const from = next === "confirmed" ? "pending" : "confirmed";
+    const due = await db
+        .select({ id: orders.id })
+        .from(orders)
+        .where(and(eq(orders.deliveryDate, deliveryDate), eq(orders.status, from)));
+    let moved = 0;
+    for (const { id } of due) {
+        // Each order moves in its own transaction; one that changed meanwhile is skipped, not fatal.
+        try {
+            await updateOrderStatus(db, id, next, brokerId, { onlyFrom: [from] });
+            moved += 1;
+        } catch (error) {
+            if (!(error instanceof DomainError)) throw error;
+        }
+    }
+    return moved;
+}
+
+const OPEN_OR_DONE = ["pending", "confirmed", "out_for_delivery", "delivered"] as const;
+
+/**
+ * Everything on one delivery day's run: each order with its buyer, address, slot and items, and
+ * each item's farm and pickup address. Cancelled orders are left out. The handover code is not
+ * included; only the buyer sees it.
+ */
+export async function getDeliveryRun(db: Database, deliveryDate: string) {
+    return db.query.orders.findMany({
+        columns: { deliveryCode: false },
+        extras: { hasDeliveryCode: hasDeliveryCode() },
+        where: and(eq(orders.deliveryDate, deliveryDate), inArray(orders.status, [...OPEN_OR_DONE])),
+        orderBy: asc(orders.createdAt),
+        with: {
+            buyer: { columns: { name: true } },
+            restaurant: { columns: { name: true } },
+            deliveryAddress: true,
+            deliverySlot: true,
+            items: {
+                with: {
+                    listing: {
+                        columns: { id: true, title: true },
+                        with: { product: { columns: { unit: true } }, farm: { columns: { id: true, name: true, district: true }, with: { address: true } } },
+                    },
+                },
+            },
+        },
+    });
+}
+
+/** Delivery days that still have orders to move, earliest first, with how many are open on each. */
+export async function getRunDates(db: Database) {
+    return db
+        .select({ date: orders.deliveryDate, open: sql<number>`count(*)::int` })
+        .from(orders)
+        .where(and(inArray(orders.status, ["pending", "confirmed", "out_for_delivery"]), sql`${orders.deliveryDate} is not null`))
+        .groupBy(orders.deliveryDate)
+        .orderBy(asc(orders.deliveryDate));
 }
 
 export async function getOrderCountsByStatus(db: Database) {

@@ -23,7 +23,8 @@ src/db             Drizzle schema, client (Postgres or PGlite) and seed
 | `/farmer` | farmer | Listings, orders to pack, payouts. |
 | `/restaurant`, `/restaurant/rice`, `/restaurant/orders` | restaurant | Bulk marketplace, rice bags straight from farms, order history and pay-later credit. |
 | `/shop`, `/shop/rice`, `/shop/orders` | customer | Home delivery, bundles, rice bags, orders. |
-| `/broker` | delivery partner | Deliveries to run. |
+| `/broker` | delivery partner | Open orders, farmer payouts and pay-later collections. |
+| `/broker/run` | delivery partner | One day's run: farm pickups first, then drops by delivery window. |
 | `/api/auth/*`, `/api/health` | — | Better Auth and a health check for uptime monitors. |
 
 ## Access control
@@ -62,6 +63,12 @@ export async function placeOrderAction(input: CheckoutInput) {
 ```
 
 `run()` turns a `DomainError` or a zod error into `{ ok: false, error }` for the UI to show, lets `redirect()` and `notFound()` through, and logs anything unexpected without leaking it to the user.
+
+## Delivery run and handover code
+
+`src/lib/delivery-run.ts` turns one day's orders into a run: each farm's pickup with the quantities to collect across orders, then the drops grouped by window (the restaurants' morning route, then each home slot), what's on board first. It is pure and unit tested; `getDeliveryRun` in `src/server/orders.ts` loads the orders for it.
+
+Every order gets a random 4-digit `delivery_code` when it is placed. Only the buyer's own order list shows it. The delivery partner's views load orders without it, and `advanceOrderAsBroker` only marks an order delivered when the code the buyer read out matches. Orders from before the code existed have none and can be delivered without one.
 
 ## Money
 

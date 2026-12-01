@@ -1,4 +1,4 @@
-import { ClipboardList, LayoutDashboard, ShoppingBasket, Truck, Wheat, type LucideIcon } from "lucide-react";
+import { ClipboardList, LayoutDashboard, Route, ShoppingBasket, Truck, Wheat, type LucideIcon } from "lucide-react";
 import type { Role } from "./roles";
 
 export type NavLink = { href: string; label: string; icon: LucideIcon };
@@ -16,11 +16,15 @@ export const NAV: Record<Role, NavLink[]> = {
         { href: "/shop/rice", label: "Rice bags", icon: Wheat },
         { href: "/shop/orders", label: "My orders", icon: ClipboardList },
     ],
-    broker: [{ href: "/broker", label: "Deliveries", icon: Truck }],
+    broker: [
+        { href: "/broker", label: "Deliveries", icon: Truck },
+        { href: "/broker/run", label: "Today's run", icon: Route },
+    ],
     admin: [
         { href: "/farmer", label: "Farmer view", icon: LayoutDashboard },
         { href: "/restaurant", label: "Restaurant view", icon: ShoppingBasket },
         { href: "/broker", label: "Deliveries", icon: Truck },
+        { href: "/broker/run", label: "Today's run", icon: Route },
     ],
 };
 

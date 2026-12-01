@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { KeyRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { describeDeliveryDate } from "@/lib/delivery-date";
 import { formatPaise } from "@/lib/pricing";
@@ -10,6 +11,9 @@ import { StatusBadge } from "./status-badge";
 type BuyerOrder = Awaited<ReturnType<typeof getOrdersForBuyer>>[number];
 
 const dateFormat = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+
+// The code only matters until the order is handed over.
+const OPEN: string[] = ["pending", "confirmed", "out_for_delivery"];
 
 export function shortOrderId(id: string) {
     return id.slice(0, 8).toUpperCase();
@@ -38,6 +42,20 @@ export function OrdersList({ orders, shopHref }: { orders: BuyerOrder[]; shopHre
                         </div>
                         <StatusBadge status={order.status} />
                     </header>
+                    {order.deliveryCode && OPEN.includes(order.status) && (
+                        <div className="flex items-center justify-between gap-4 border-b bg-primary/5 px-4 py-3">
+                            <div className="flex items-center gap-3">
+                                <KeyRound className="h-5 w-5 shrink-0 text-primary" />
+                                <p className="text-sm">
+                                    <span className="font-medium">Delivery code</span>
+                                    <span className="block text-xs text-muted-foreground">Read it out when your order arrives. Don&apos;t share it before then.</span>
+                                </p>
+                            </div>
+                            <span className="rounded-lg border border-primary/20 bg-card px-3 py-1.5 font-mono text-xl font-bold tracking-[0.3em] text-primary tabular-nums" aria-label={`Delivery code ${order.deliveryCode.split("").join(" ")}`}>
+                                {order.deliveryCode}
+                            </span>
+                        </div>
+                    )}
                     <ul className="divide-y text-sm">
                         {order.items.map((item) => (
                             <li key={item.id} className="flex justify-between gap-4 px-4 py-2">
