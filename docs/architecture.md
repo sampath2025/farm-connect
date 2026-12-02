@@ -23,6 +23,7 @@ src/db             Drizzle schema, client (Postgres or PGlite) and seed
 | `/farmer` | farmer | Listings, orders to pack, payouts. |
 | `/restaurant`, `/restaurant/rice`, `/restaurant/orders` | restaurant | Bulk marketplace, rice bags straight from farms, order history and pay-later credit. |
 | `/shop`, `/shop/rice`, `/shop/orders` | customer | Home delivery, bundles, rice bags, orders. |
+| `/shop/orders/[id]`, `/restaurant/orders/[id]` | the buyer | One order's tracking page: its timeline, when it arrives, the delivery code and the items by farm. |
 | `/broker` | delivery partner | Open orders, farmer payouts and pay-later collections. |
 | `/broker/run` | delivery partner | One day's run: farm pickups first, then drops by delivery window. |
 | `/api/auth/*`, `/api/health` | — | Better Auth and a health check for uptime monitors. |
@@ -69,6 +70,14 @@ export async function placeOrderAction(input: CheckoutInput) {
 `src/lib/delivery-run.ts` turns one day's orders into a run: each farm's pickup with the quantities to collect across orders, then the drops grouped by window (the restaurants' morning route, then each home slot), what's on board first. It is pure and unit tested; `getDeliveryRun` in `src/server/orders.ts` loads the orders for it.
 
 Every order gets a random 4-digit `delivery_code` when it is placed. Only the buyer's own order list shows it. The delivery partner's views load orders without it, and `advanceOrderAsBroker` only marks an order delivered when the code the buyer read out matches. Orders from before the code existed have none and can be delivered without one.
+
+## Order timeline
+
+Every status change writes a row to `order_event` (status, who made it, when), inside the same transaction as the change, so a refused step such as a wrong delivery code leaves no trace. `placeOrder` writes the first one. Migration `0008` backfills events for older orders from the times already stored on the order and its delivery.
+
+`src/lib/order-timeline.ts` turns an order and its events into what the buyer sees: the steps (placed, confirmed, on the way, delivered, or where a cancelled order stopped) with their times, a one-line headline such as "Arriving tomorrow, 7:00 to 10:00 am", and whether a home order is past its slot. It is pure and unit tested. The tracking page and the order list re-render from the server every 20 to 30 seconds while an order is still moving and the tab is visible (`LiveRefresh`), so the buyer watches it move without reloading. Checkout sends the buyer straight to the new order's tracking page.
+
+`getOrderForBuyer` only returns the signed-in buyer's own order; any other id is a 404.
 
 ## Money
 

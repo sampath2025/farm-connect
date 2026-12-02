@@ -81,9 +81,9 @@ export async function advanceRunAction(deliveryDate: string, next: "confirmed" |
 function refreshAfterDeliveryStep() {
     revalidatePath("/broker", "layout");
     revalidatePath("/farmer");
-    // Buyers see the new status, and the code disappears once delivered.
-    revalidatePath("/shop/orders");
-    revalidatePath("/restaurant/orders");
+    // Buyers see the new status on their list and tracking pages, and the code disappears once delivered.
+    revalidatePath("/shop/orders", "layout");
+    revalidatePath("/restaurant/orders", "layout");
 }
 
 /** The signed-in buyer's past order, priced for today, ready to put back in the cart. */

@@ -322,6 +322,24 @@ export const deliveries = pgTable(
     (t) => [uniqueIndex("delivery_order_idx").on(t.orderId), index("delivery_broker_idx").on(t.brokerId)]
 );
 
+// --- Order timeline ---
+
+// One row each time an order changes status, so the buyer can see when each step happened.
+export const orderEvents = pgTable(
+    "order_event",
+    {
+        id: id(),
+        orderId: text("order_id")
+            .notNull()
+            .references(() => orders.id, { onDelete: "cascade" }),
+        status: orderStatus("status").notNull(),
+        /** Who made the change: the delivery partner, or the buyer for their own cancel. Empty for system steps. */
+        actorId: text("actor_id").references(() => users.id),
+        at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+    },
+    (t) => [index("order_event_order_idx").on(t.orderId, t.at)]
+);
+
 // --- Farmer payouts ---
 
 // One payout per farm per delivered order: the farmer's base price for their lines, paid the day after delivery.
@@ -403,6 +421,11 @@ export const ordersRelations = relations(orders, ({ one, many }) => ({
     deliverySlot: one(deliverySlots, { fields: [orders.deliverySlotId], references: [deliverySlots.id] }),
     items: many(orderItems),
     delivery: one(deliveries, { fields: [orders.id], references: [deliveries.orderId] }),
+    events: many(orderEvents),
+}));
+
+export const orderEventsRelations = relations(orderEvents, ({ one }) => ({
+    order: one(orders, { fields: [orderEvents.orderId], references: [orders.id] }),
 }));
 
 export const orderItemsRelations = relations(orderItems, ({ one }) => ({
