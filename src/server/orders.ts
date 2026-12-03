@@ -9,6 +9,7 @@ import {
     deliveryZones,
     farms,
     listings,
+    orderEvents,
     orderItems,
     orders,
     restaurants,
@@ -178,17 +179,38 @@ export async function placeOrder(db: Database, input: PlaceOrderInput, now = new
         );
 
         await tx.insert(deliveries).values({ orderId: order.id });
+        await tx.insert(orderEvents).values({ orderId: order.id, status: "pending", actorId: data.buyerId, at: now });
 
         return order;
     });
 }
 
+const timelineEvents = { columns: { status: true, at: true }, orderBy: asc(orderEvents.at) } as const;
+
 export async function getOrdersForBuyer(db: Database, buyerId: string) {
     return db.query.orders.findMany({
         where: eq(orders.buyerId, buyerId),
         orderBy: desc(orders.createdAt),
-        with: { items: { with: { listing: true } }, delivery: true, deliverySlot: true },
+        with: { items: { with: { listing: true } }, delivery: true, deliverySlot: true, events: timelineEvents },
     });
+}
+
+/**
+ * One of the buyer's own orders with everything its tracking page shows: the timeline, the
+ * address, the slot and each item's farm. Another buyer's order reads as not found.
+ */
+export async function getOrderForBuyer(db: Database, buyerId: string, orderId: string) {
+    const order = await db.query.orders.findFirst({
+        where: and(eq(orders.id, orderId), eq(orders.buyerId, buyerId)),
+        with: {
+            items: { with: { listing: { with: { product: true, farm: { columns: { name: true, district: true } } } } } },
+            deliveryAddress: true,
+            deliverySlot: true,
+            delivery: { columns: { pickedUpAt: true, deliveredAt: true } },
+            events: timelineEvents,
+        },
+    });
+    return order ?? null;
 }
 
 /** Orders that include at least one of this farmer's listings, with only that farmer's lines. */
@@ -277,6 +299,8 @@ export async function updateOrderStatus(
         onlyFrom?: z.infer<typeof orderStatusSchema>[];
         /** The code the buyer read out. When set to check, an order with a code is only delivered if it matches. */
         handover?: { code: string | undefined };
+        /** Who made the change, for the order's timeline. Defaults to the delivery partner. */
+        actorId?: string;
     } = {}
 ) {
     orderStatusSchema.parse(next);
@@ -333,6 +357,7 @@ export async function updateOrderStatus(
             .set({ status: next, ...(paid ? { paymentStatus: "paid" as const } : {}) })
             .where(eq(orders.id, orderId))
             .returning();
+        await tx.insert(orderEvents).values({ orderId, status: next, actorId: options.actorId ?? brokerId ?? null, at: now });
         return updated;
     });
 }
@@ -341,7 +366,7 @@ export async function updateOrderStatus(
 export async function cancelOrderAsBuyer(db: Database, buyerId: string, orderId: string) {
     const [order] = await db.select().from(orders).where(eq(orders.id, orderId));
     if (!order || order.buyerId !== buyerId) throw new DomainError("not_found", "Order not found.");
-    return updateOrderStatus(db, orderId, "cancelled", undefined, { onlyFrom: ["pending"] });
+    return updateOrderStatus(db, orderId, "cancelled", undefined, { onlyFrom: ["pending"], actorId: buyerId });
 }
 
 const brokerSteps = ["confirmed", "out_for_delivery", "delivered", "cancelled"] as const;

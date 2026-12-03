@@ -73,7 +73,8 @@ export function CheckoutForm({ buyerType, addresses, slotsByZone, shopHref, orde
             if (!result.ok) return void toast.error(result.error);
             clearCart();
             toast.success(payLater ? "Order placed on pay later." : "Order placed. You'll pay on delivery.");
-            router.push(ordersHref);
+            // Straight to the new order's tracking page, where the delivery code is.
+            router.push(`${ordersHref}/${result.data.orderId}`);
         });
     }
 
