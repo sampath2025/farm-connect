@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DbHandle } from "@/db/client";
 import { deliverySlots, deliveries, listings } from "@/db/schema";
 import { getCheckoutData } from "../checkout";
@@ -10,11 +10,16 @@ import { freshDatabase } from "./helpers";
 
 let handle: DbHandle;
 const SEEDED_AT = new Date("2026-12-01T00:00:00Z");
+// The demo data is seeded for 1 Dec 2026, so the tests run at 11:30 am IST that day. Without a
+// fixed clock, placing an order fails once the real date passes the seeded delivery slots.
+const NOW = new Date("2026-12-01T06:00:00Z");
 
 beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: NOW });
     handle = await freshDatabase();
 });
 afterEach(async () => {
+    vi.useRealTimers();
     await handle.close();
 });
 
