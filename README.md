@@ -73,6 +73,8 @@ Copy `.env.example` to `.env.local` for local settings. Never commit real secret
 
 The app deploys to Vercel with a Neon Postgres database, both on free plans. Setup takes about ten minutes; see [docs/deploy.md](docs/deploy.md). `GET /api/health` reports whether the deployed app can reach its database.
 
+The Android app for Google Play wraps the live site as a Trusted Web Activity; see [docs/android-play-store.md](docs/android-play-store.md).
+
 ## Project structure
 
 ```
