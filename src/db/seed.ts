@@ -143,6 +143,9 @@ const DEMO_CUSTOMERS = [
     { id: "c2", name: "Karthik Rao", email: "arjun@example.com", role: "customer" as const },
 ];
 
+/** Every account the demo seeds. Visitors share them, so none of them can be deleted. */
+export const DEMO_USER_IDS: readonly string[] = [...MOCK_USERS.map((u) => u.id), ...DEMO_CUSTOMERS.map((c) => c.id)];
+
 const DEMO_ZONES = [
     {
         id: "z-nzb",

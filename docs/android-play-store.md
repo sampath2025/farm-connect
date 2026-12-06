@@ -22,7 +22,11 @@ say), Capacitor can replace the shell without changing the web app.
 - `src/app/manifest.ts`: the web app manifest at `/manifest.webmanifest` (name, colours, icons).
 - `public/icons/`: the launcher icon, a maskable icon for Android's adaptive icons and the Apple touch icon.
 - `src/app/.well-known/assetlinks.json/route.ts`: Digital Asset Links at `/.well-known/assetlinks.json`,
-  built from `ANDROID_PACKAGE_NAME` and `ANDROID_SHA256_FINGERPRINTS`. It returns `[]` until both are set.
+  built from the package name and fingerprints in `src/lib/android.ts`. It returns `[]` until a fingerprint is added.
+- `src/app/privacy` and `src/app/delete-account`: the privacy policy and account deletion pages Play asks for.
+  Signed-in users delete their account from **Your account** (`/account`).
+- `android/store/`: the store listing text, icon, feature graphic, phone screenshots, and the answers for
+  the content rating and Data safety forms. Start with [android/store/README.md](../android/store/README.md).
 - `android/twa-manifest.json`: the Bubblewrap config. The package name is
   `io.github.sampath2025.farmconnect`. It can't be changed after the first upload to Play.
 
@@ -55,13 +59,13 @@ cd android && bubblewrap update && bubblewrap build
 
 ## Link the app to the site (removes the browser bar)
 
-1. In Play Console, open the app, go to **App integrity**, then **App signing**, and copy the
+1. In Play Console, open the app, go to **Test and release > App integrity > App signing**, and copy the
    **SHA-256 certificate fingerprint** of the *app signing key* (Google's key, not your upload key).
-2. In Vercel, add two environment variables to the production project and redeploy:
-   - `ANDROID_PACKAGE_NAME` = `io.github.sampath2025.farmconnect`
-   - `ANDROID_SHA256_FINGERPRINTS` = that fingerprint (add your upload key's too, comma-separated, if you
-     want the sideloaded APK to open without a browser bar as well; `bubblewrap fingerprint list` shows it)
-3. Check https://farm-connect-alpha.vercel.app/.well-known/assetlinks.json shows them.
+2. Add it to `ANDROID_SHA256_FINGERPRINTS` in `src/lib/android.ts` and deploy. (Or set the
+   `ANDROID_SHA256_FINGERPRINTS` environment variable in Vercel, comma-separated, and redeploy.)
+   Add your upload key's fingerprint too if you want the sideloaded APK to open without a browser bar;
+   `bubblewrap fingerprint list` shows it.
+3. Check https://farm-connect-alpha.vercel.app/.well-known/assetlinks.json shows it.
 
 Until this is done the app still works, but shows a small URL bar at the top.
 
@@ -70,9 +74,5 @@ Until this is done the app still works, but shows a small URL bar at the top.
 1. **Create a developer account** at play.google.com/console: a one-time US$25 fee and identity checks.
 2. **Closed testing first.** New personal accounts must run a closed test with at least 12 testers who
    stay opted in for 14 days in a row before Play allows a production release.
-3. **Store listing:** app name, short and full description, phone screenshots, a 512×512 icon
-   (`public/icons/icon-512.png` works) and a 1024×500 feature graphic.
-4. **Privacy policy:** a public URL describing what the app collects (account details, addresses,
-   orders, delivery codes) and who it's shared with.
-5. **App content forms:** Data safety, content rating questionnaire, target audience, ads declaration,
-   and an app access note with a demo login so reviewers can get past sign-in.
+3. **Store listing, privacy policy and app content forms:** everything to paste and upload is in
+   [android/store/README.md](../android/store/README.md).

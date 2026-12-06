@@ -10,7 +10,8 @@ export type DomainErrorCode =
     | "slot_passed"
     | "invalid_transition"
     | "credit_unavailable"
-    | "wrong_delivery_code";
+    | "wrong_delivery_code"
+    | "account_in_use";
 
 /** An expected business-rule failure that can be shown to the user. */
 export class DomainError extends Error {
