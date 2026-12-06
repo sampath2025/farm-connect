@@ -18,7 +18,7 @@ export const MOCK_PRODUCTS: Product[] = [
     { id: "p3", name: "Sona Masoori Rice (Loose)", category: "grain", unit: "kg", seasonality: ["All Year"], imageUrl: "https://images.unsplash.com/photo-1586201375761-83865001e31c?w=800&q=80" },
     { id: "p4", name: "Coriander (Kothimeera)", category: "herb", unit: "bunch", seasonality: ["Winter", "Spring"], imageUrl: "https://images.unsplash.com/photo-1588879460618-925d83267148?w=800&q=80" },
     { id: "p5", name: "Okra (Bendakaya)", category: "vegetable", unit: "kg", seasonality: ["Summer", "Monsoon"], imageUrl: "https://images.unsplash.com/photo-1425543103986-226d3d8b4698?w=800&q=80" },
-    { id: "p6", name: "Green Chillies (Pachi Mirchi)", category: "vegetable", unit: "kg", seasonality: ["All Year"], imageUrl: "https://images.unsplash.com/photo-1588879460169-e8e0876f319c?w=800&q=80" },
+    { id: "p6", name: "Green Chillies (Pachi Mirchi)", category: "vegetable", unit: "kg", seasonality: ["All Year"], imageUrl: "https://images.unsplash.com/photo-1576763595295-c0371a32af78?w=800&q=80" },
     { id: "p7", name: "Custard Apple (Seethaphal)", category: "fruit", unit: "box", seasonality: ["Monsoon", "Fall"], imageUrl: "https://images.unsplash.com/photo-1795141245779-3e0d7d2e8ec1?w=800&q=80" },
     { id: "p8", name: "Potatoes (Aalugadda)", category: "vegetable", unit: "kg", seasonality: ["Winter"], imageUrl: "https://images.unsplash.com/photo-1518977676601-b53f82aba655?w=800&q=80" },
     { id: "p12", name: "Nizamabad Turmeric (Pasupu)", category: "other", unit: "kg", seasonality: ["Winter", "Spring"], imageUrl: "https://images.unsplash.com/photo-1768729341217-0e11cb959252?w=800&q=80" },
