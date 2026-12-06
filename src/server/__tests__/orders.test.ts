@@ -37,7 +37,7 @@ describe("marketplace", () => {
         const forHome = await getMarketplaceListings(handle.db, { buyerType: "household" });
         const onions = (list: typeof forHome) => list.find((l) => l.id === "l2")!;
 
-        expect(forRestaurant).toHaveLength(11);
+        expect(forRestaurant).toHaveLength(12);
         expect(onions(forRestaurant).minOrder).toBe(5);
         expect(onions(forHome).minOrder).toBe(1);
         expect(onions(forHome).pricePaise).toBe(4600);
@@ -96,7 +96,7 @@ describe("restaurant orders", () => {
 
 describe("home delivery orders", () => {
     it("books a slot and charges the zone delivery fee", async () => {
-        const slot = await slotFor("z-mum-w");
+        const slot = await slotFor("z-nzb");
         const order = await placeOrder(handle.db, {
             buyerId: "c1",
             buyerType: "household",
@@ -114,7 +114,7 @@ describe("home delivery orders", () => {
     });
 
     it("rejects an address outside every delivery zone", async () => {
-        const slot = await slotFor("z-mum-w");
+        const slot = await slotFor("z-nzb");
         await expect(
             placeOrder(handle.db, {
                 buyerId: "c1",
@@ -127,7 +127,7 @@ describe("home delivery orders", () => {
     });
 
     it("rejects a full slot and leaves stock untouched", async () => {
-        const slot = await slotFor("z-pune");
+        const slot = await slotFor("z-bodhan");
         await handle.db.update(deliverySlots).set({ booked: slot.capacity }).where(eq(deliverySlots.id, slot.id));
 
         await expect(
@@ -189,7 +189,7 @@ describe("order lifecycle", () => {
     });
 
     it("returns stock and the slot when cancelled", async () => {
-        const slot = await slotFor("z-pune");
+        const slot = await slotFor("z-bodhan");
         const order = await placeOrder(handle.db, {
             buyerId: "c2",
             buyerType: "household",
@@ -238,7 +238,7 @@ describe("next-morning route", () => {
     });
 
     it("dates a home delivery by its slot and refuses a slot that has started", async () => {
-        const slot = await slotFor("z-pune");
+        const slot = await slotFor("z-bodhan");
         const order = await placeOrder(handle.db, {
             buyerId: "c2",
             buyerType: "household",

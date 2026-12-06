@@ -60,7 +60,7 @@ describe("ready-made boxes", () => {
 
         const [box] = await getBundles(handle.db, "household", definitions);
         expect(box.lines.map((l) => l.listingId)).toEqual(["l-cheap-onion"]);
-        expect(box.unavailable).toEqual(["Kashmir Apples"]);
+        expect(box.unavailable).toEqual(["Custard Apple (Seethaphal)"]);
     });
 
     it("leaves out a box with nothing in stock", async () => {

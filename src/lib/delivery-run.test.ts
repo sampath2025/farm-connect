@@ -1,21 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { buildRun, formatQuantity, pickRunDate, type RunOrder } from "./delivery-run";
 
-const nashik = { id: "f1", name: "Kisan Mandi Farms", district: "Nashik", address: { line1: "Gat 112", city: "Nashik", pincode: "422209" } };
-const pune = { id: "f2", name: "Organic Harvest India", district: "Pune", address: null };
-const onions = { id: "l2", title: "Nashik Red Onions", product: { unit: "kg" }, farm: nashik };
-const chillies = { id: "l1", title: "Spicy Green Chillies", product: { unit: "kg" }, farm: nashik };
-const tomatoes = { id: "l6", title: "Tomatoes", product: { unit: "kg" }, farm: pune };
+const ankapur = { id: "f1", name: "Ankapur Rythu Farms", district: "Nizamabad", address: { line1: "Sy. No. 112, Ankapur", city: "Armoor", pincode: "503224" } };
+const bodhan = { id: "f2", name: "Bodhan Organic Fields", district: "Nizamabad", address: null };
+const onions = { id: "l2", title: "Ankapur Red Onions", product: { unit: "kg" }, farm: ankapur };
+const chillies = { id: "l1", title: "Pachi Mirchi (Green Chillies)", product: { unit: "kg" }, farm: ankapur };
+const tomatoes = { id: "l6", title: "Tomatoes", product: { unit: "kg" }, farm: bodhan };
 
 const morning = { id: "s1", startsAt: new Date("2026-12-02T01:30:00Z"), endsAt: new Date("2026-12-02T04:30:00Z") };
 const evening = { id: "s2", startsAt: new Date("2026-12-02T11:30:00Z"), endsAt: new Date("2026-12-02T14:30:00Z") };
 
-function order(id: string, status: RunOrder["status"], items: RunOrder["items"], slot: RunOrder["deliverySlot"] = null, pincode = "400050"): RunOrder {
+function order(id: string, status: RunOrder["status"], items: RunOrder["items"], slot: RunOrder["deliverySlot"] = null, pincode = "503003"): RunOrder {
     return {
         id,
         status,
         buyerType: slot ? "household" : "restaurant",
-        deliveryAddress: { label: "Kitchen", line1: "14 Hill Road", city: "Mumbai", pincode },
+        deliveryAddress: { label: "Kitchen", line1: "14 Hyderabad Road", city: "Nizamabad", pincode },
         deliverySlot: slot,
         items,
     };
@@ -28,14 +28,14 @@ describe("delivery run", () => {
             order("o1", "confirmed", [line("i1", onions, 10), line("i2", tomatoes, 4)]),
             order("o2", "pending", [line("i3", onions, 6), line("i4", chillies, 2)], evening),
         ]);
-        expect(run.pickups.map((p) => p.farmName)).toEqual(["Kisan Mandi Farms", "Organic Harvest India"]);
+        expect(run.pickups.map((p) => p.farmName)).toEqual(["Ankapur Rythu Farms", "Bodhan Organic Fields"]);
         expect(run.pickups[0]).toMatchObject({
             orderCount: 2,
             collected: false,
-            address: "Gat 112, Nashik 422209",
+            address: "Sy. No. 112, Ankapur, Armoor 503224",
             items: [
-                { title: "Nashik Red Onions", quantity: 16, unit: "kg" },
-                { title: "Spicy Green Chillies", quantity: 2, unit: "kg" },
+                { title: "Ankapur Red Onions", quantity: 16, unit: "kg" },
+                { title: "Pachi Mirchi (Green Chillies)", quantity: 2, unit: "kg" },
             ],
         });
         expect(run.pickups[1]).toMatchObject({ orderCount: 1, address: null });
@@ -47,8 +47,8 @@ describe("delivery run", () => {
             order("o2", "confirmed", [line("i2", tomatoes, 4)]),
         ]);
         expect(run.pickups.map((p) => [p.farmName, p.collected])).toEqual([
-            ["Organic Harvest India", false],
-            ["Kisan Mandi Farms", true],
+            ["Bodhan Organic Fields", false],
+            ["Ankapur Rythu Farms", true],
         ]);
     });
 
@@ -65,9 +65,9 @@ describe("delivery run", () => {
 
     it("puts what's on board first and delivered drops last, and counts what's left", () => {
         const run = buildRun([
-            order("done", "delivered", [line("i1", onions, 1)], null, "400049"),
-            order("next", "confirmed", [line("i2", onions, 1)], null, "400052"),
-            order("onboard", "out_for_delivery", [line("i3", onions, 1)], null, "400053"),
+            order("done", "delivered", [line("i1", onions, 1)], null, "503175"),
+            order("next", "confirmed", [line("i2", onions, 1)], null, "503001"),
+            order("onboard", "out_for_delivery", [line("i3", onions, 1)], null, "503002"),
             order("gone", "cancelled", [line("i4", onions, 1)]),
         ]);
         expect(run.drops[0].drops.map((d) => d.id)).toEqual(["onboard", "next", "done"]);

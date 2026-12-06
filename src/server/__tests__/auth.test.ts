@@ -71,11 +71,11 @@ describe("sign-up and sign-in", () => {
         await expect(
             auth.api.updateUser({ headers: new Headers({ cookie }), body: { role: "admin" } })
         ).rejects.toThrow(/role/);
-        await auth.api.updateUser({ headers: new Headers({ cookie }), body: { name: "Kisan Mandi" } });
+        await auth.api.updateUser({ headers: new Headers({ cookie }), body: { name: "Ankapur Rythu" } });
 
         const [user] = await db.select().from(users).where(eq(users.id, "u1"));
         expect(user.role).toBe("farmer");
-        expect(user.name).toBe("Kisan Mandi");
+        expect(user.name).toBe("Ankapur Rythu");
         await close();
     });
 });

@@ -119,7 +119,7 @@ export function NewListingForm({ farms, products }: NewListingFormProps) {
                     </option>
                 ))}
             </select>
-            <input className={`${inputClass} sm:col-span-2`} placeholder="Title buyers see, e.g. Nashik red onions" value={form.title} onChange={set("title")} required minLength={3} aria-label="Title" />
+            <input className={`${inputClass} sm:col-span-2`} placeholder="Title buyers see, e.g. Armoor turmeric" value={form.title} onChange={set("title")} required minLength={3} aria-label="Title" />
             <label className="text-sm space-y-1">
                 <span>Quantity ({unit})</span>
                 <input className={inputClass} type="number" min={1} value={form.quantity} onChange={set("quantity")} required />
