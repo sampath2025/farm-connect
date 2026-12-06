@@ -2,7 +2,8 @@ import { eq, inArray } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { DbHandle } from "@/db/client";
 import { addresses, deliverySlots, deliveryZones, farms, listings, products, users } from "@/db/schema";
-import { seed } from "@/db/seed";
+import { BROKEN_CHILLIES_IMAGE, seed } from "@/db/seed";
+import { MOCK_PRODUCTS } from "@/lib/mock-data";
 import { freshDatabase } from "./helpers";
 
 let handle: DbHandle;
@@ -67,5 +68,18 @@ describe("moving the live demo to Nizamabad", () => {
         // A second run changes nothing.
         expect(await seed(handle.db)).toEqual({ seeded: false });
         expect(await handle.db.select().from(deliveryZones)).toHaveLength(2);
+    });
+
+    it("swaps the broken green chillies photo, but not one a visitor chose", async () => {
+        await handle.db.update(products).set({ imageUrl: BROKEN_CHILLIES_IMAGE }).where(eq(products.id, "p6"));
+        await seed(handle.db);
+        const [chillies] = await handle.db.select().from(products).where(eq(products.id, "p6"));
+        expect(chillies.imageUrl).toBe(MOCK_PRODUCTS.find((p) => p.id === "p6")?.imageUrl);
+        expect(chillies.imageUrl).not.toBe(BROKEN_CHILLIES_IMAGE);
+
+        await handle.db.update(products).set({ imageUrl: "https://images.unsplash.com/photo-mine" }).where(eq(products.id, "p6"));
+        await seed(handle.db);
+        const [kept] = await handle.db.select().from(products).where(eq(products.id, "p6"));
+        expect(kept.imageUrl).toBe("https://images.unsplash.com/photo-mine");
     });
 });

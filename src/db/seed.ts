@@ -242,6 +242,8 @@ const OLD_ADDRESS_LINES: Record<string, string> = {
 };
 const OLD_FARM_NAMES: Record<string, string> = { "f-u1": "Kisan Mandi Farms", "f-u4": "Organic Harvest India" };
 const OLD_RESTAURANT_NAMES: Record<string, string> = { "r-u2": "Spice Route Bistro", "r-u5": "Curry House 42", "r-u6": "Tandoori Nights" };
+export const BROKEN_CHILLIES_IMAGE = "https://images.unsplash.com/photo-1588879460169-e8e0876f319c?w=800&q=80";
+
 const OLD_PRODUCT_NAMES: Record<string, string> = {
     p1: "Alphonso Mangoes",
     p2: "Red Onions (Nashik)",
@@ -320,4 +322,10 @@ export async function moveDemoToNizamabad(db: Database, now = new Date()) {
     // Nizamabad turmeric, the district's best-known crop, which the Maharashtra demo didn't have.
     await db.insert(products).values(demoProductRows().filter((p) => p.id === "p12")).onConflictDoNothing();
     await db.insert(listings).values(demoListingRows(now).filter((l) => l.id === "l12")).onConflictDoNothing();
+
+    // The first green chillies photo stopped loading. Swap it only where it's still the broken one.
+    const chillies = demoProductRows().find((p) => p.id === "p6");
+    if (chillies) {
+        await db.update(products).set({ imageUrl: chillies.imageUrl }).where(and(eq(products.id, "p6"), eq(products.imageUrl, BROKEN_CHILLIES_IMAGE)));
+    }
 }
