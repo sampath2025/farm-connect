@@ -1,5 +1,10 @@
-# Everything Bubblewrap generates is rebuilt from twa-manifest.json, so only that file is kept.
+# Everything Bubblewrap generates is rebuilt from twa-manifest.json, so only that file, the docs and the
+# Play Store kit are kept. The upload keystore (*.keystore) is never committed.
 *
 !.gitignore
 !twa-manifest.json
 !README.md
+!store/
+!store/**
+*.keystore
+*.jks

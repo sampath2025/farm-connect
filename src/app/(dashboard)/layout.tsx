@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Leaf } from "lucide-react";
+import { Leaf, UserRound } from "lucide-react";
 import { MobileTabBar, SidebarNav } from "@/components/app-shell/app-nav";
 import { RoleSwitcher } from "@/components/app-shell/role-switcher";
 import { SignOutButton } from "@/components/sign-out-button";
@@ -28,7 +28,14 @@ export default async function DashboardLayout({ children }: { children: React.Re
                 </div>
                 <SidebarNav role={role} roleLabel={roleLabel} />
                 {user && (
-                    <div className="border-t border-border/70 p-4">
+                    <div className="space-y-1 border-t border-border/70 p-4">
+                        <Link
+                            href="/account"
+                            className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                        >
+                            <UserRound className="h-4 w-4" />
+                            Your account
+                        </Link>
                         <SignOutButton />
                     </div>
                 )}
@@ -45,12 +52,13 @@ export default async function DashboardLayout({ children }: { children: React.Re
                             <>
                                 {demo && <RoleSwitcher current={demo.role} />}
                                 <span className="hidden text-sm text-muted-foreground lg:block">{user.name}</span>
-                                <span
-                                    aria-hidden
-                                    className={`${demo ? "hidden sm:flex" : "flex"} h-8 w-8 items-center justify-center rounded-full border border-primary/20 bg-primary/10 text-sm font-semibold text-primary`}
+                                <Link
+                                    href="/account"
+                                    aria-label="Your account"
+                                    className={`${demo ? "hidden sm:flex" : "flex"} h-8 w-8 items-center justify-center rounded-full border border-primary/20 bg-primary/10 text-sm font-semibold text-primary transition-colors hover:bg-primary/20`}
                                 >
                                     {initial}
-                                </span>
+                                </Link>
                                 <div className="md:hidden">
                                     <SignOutButton variant="icon" />
                                 </div>

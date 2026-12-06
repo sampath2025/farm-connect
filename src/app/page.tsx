@@ -309,6 +309,14 @@ export default function Home() {
                         FarmConnect
                     </div>
                     <p>A demo marketplace for the farmers of Nizamabad, Telangana. &copy; {new Date().getFullYear()}</p>
+                    <nav className="flex gap-4">
+                        <Link href="/privacy" className="hover:text-foreground">
+                            Privacy
+                        </Link>
+                        <Link href="/delete-account" className="hover:text-foreground">
+                            Delete account
+                        </Link>
+                    </nav>
                 </div>
             </footer>
         </div>
