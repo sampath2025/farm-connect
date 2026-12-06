@@ -28,16 +28,16 @@ const sample = (title: string, farm: string, basePricePaise: number, unit: strin
     return { title, farm, unit, quantity, price, line: price * quantity };
 };
 const ORDER = [
-    sample("Nashik Red Onions", "Kisan Mandi Farms", 4_000, "kg", 2),
-    sample("Fresh Bhindi (Okra)", "Organic Harvest India", 6_000, "kg", 1),
-    sample("Indrayani Rice, 10 kg bag", "Organic Harvest India", 62_000, "bag", 1),
+    sample("Ankapur Red Onions", "Ankapur Rythu Farms", 4_000, "kg", 2),
+    sample("Fresh Bendakaya (Okra)", "Bodhan Organic Fields", 6_000, "kg", 1),
+    sample("Telangana Sona Rice, 10 kg bag", "Bodhan Organic Fields", 62_000, "bag", 1),
 ];
 const ORDER_TOTAL = ORDER.reduce((sum, item) => sum + item.line, 0);
 
 const RICE = [
-    { name: "Sona Masoori", farm: "Kisan Mandi Farms, Nashik", kg: 25, base: 125_000 },
-    { name: "Indrayani", farm: "Organic Harvest India, Pune", kg: 10, base: 62_000 },
-    { name: "Aged Basmati", farm: "Organic Harvest India, Pune", kg: 25, base: 275_000 },
+    { name: "Sona Masoori", farm: "Ankapur Rythu Farms, Armoor", kg: 25, base: 125_000 },
+    { name: "Telangana Sona", farm: "Bodhan Organic Fields, Bodhan", kg: 10, base: 62_000 },
+    { name: "HMT Sona", farm: "Bodhan Organic Fields, Bodhan", kg: 25, base: 150_000 },
 ].map((bag) => {
     const price = unitPricePaise(bag.base, "household");
     return { ...bag, price, perKg: pricePerKgPaise(price, bag.kg) };
@@ -64,7 +64,7 @@ const ROLES = [
         cta: "Try as a restaurant",
         icon: Store,
         name: "Restaurants",
-        pitch: "Source fresh produce in bulk without the mandi run.",
+        pitch: "Source fresh produce in bulk without the market yard run.",
         points: [`Pay later, settled within ${CREDIT_TERM_DAYS} days`, "Kitchen staples box in one tap", "Order again from any past order"],
     },
     {
@@ -117,7 +117,7 @@ export default function Home() {
                                 <span className="block text-primary">At your door by morning.</span>
                             </h1>
                             <p className="mt-6 text-lg leading-relaxed text-muted-foreground">
-                                FarmConnect links Maharashtra&apos;s farmers directly with restaurants and households. Order by {CUTOFF_LABEL}, get it
+                                FarmConnect links Nizamabad&apos;s farmers directly with restaurants and households across the district. Order by {CUTOFF_LABEL}, get it
                                 the next morning, at the farmer&apos;s price plus one clear {MARGIN_PERCENT}% margin.
                             </p>
                             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -308,7 +308,7 @@ export default function Home() {
                         <Leaf className="h-4 w-4 text-primary" />
                         FarmConnect
                     </div>
-                    <p>A demo marketplace for Maharashtra&apos;s farmers. &copy; {new Date().getFullYear()}</p>
+                    <p>A demo marketplace for the farmers of Nizamabad, Telangana. &copy; {new Date().getFullYear()}</p>
                 </div>
             </footer>
         </div>

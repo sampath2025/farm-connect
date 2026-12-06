@@ -36,7 +36,7 @@ function restaurantOrder(items = [{ listingId: "l2", quantity: 10 }]) {
 }
 
 async function homeOrderTomorrow() {
-    const slots = await getAvailableSlots(handle.db, "z-mum-w", NOW);
+    const slots = await getAvailableSlots(handle.db, "z-nzb", NOW);
     const slot = slots.find((s) => s.startsAt.toISOString().startsWith(ROUTE_DAY))!;
     return placeOrder(handle.db, { buyerId: "c1", buyerType: "household", deliveryAddressId: "a-c1b", deliverySlotId: slot.id, items: [{ listingId: "l4", quantity: 2 }] }, NOW);
 }
@@ -113,7 +113,7 @@ describe("delivery run", () => {
         expect(run.pickups.flatMap((p) => p.items.map((i) => i.listingId)).sort()).toEqual(["l2", "l4"]);
         expect(run.drops[0].drops.map((d) => d.id)).toEqual([route.id]);
         expect(run.drops[1].drops.map((d) => d.id)).toEqual([home.id]);
-        expect(rows.find((o) => o.id === route.id)?.restaurant?.name).toBe("Spice Route Bistro");
+        expect(rows.find((o) => o.id === route.id)?.restaurant?.name).toBe("Indur Spice Kitchen");
     });
 
     it("lists the days that still have open orders", async () => {

@@ -15,7 +15,7 @@ describe("farmer listings", () => {
     it("creates, updates and archives a listing on the farmer's own farm", async () => {
         const created = await createListing(handle.db, "u1", "f-u1", {
             productId: "p2",
-            title: "Nashik Red Onions, second harvest",
+            title: "Ankapur Red Onions, second harvest",
             quantityAvailable: 300,
             minOrderRestaurant: 10,
             basePricePaise: 3800,

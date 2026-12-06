@@ -34,7 +34,7 @@ export const BUNDLES: BundleDefinition[] = [
     {
         id: "dal-chawal-box",
         name: "Rice and staples box",
-        description: "Basmati rice with onions and potatoes, the basics for a month of meals.",
+        description: "Sona Masoori rice with onions and potatoes, the basics for a month of meals.",
         buyerType: "household",
         items: [
             { productId: "p3", quantity: 5 },

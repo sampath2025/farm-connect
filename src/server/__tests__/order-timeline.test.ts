@@ -19,7 +19,7 @@ afterEach(async () => {
 });
 
 async function homeOrder() {
-    const slots = await getAvailableSlots(handle.db, "z-mum-w", NOW);
+    const slots = await getAvailableSlots(handle.db, "z-nzb", NOW);
     return placeOrder(handle.db, { buyerId: "c1", buyerType: "household", deliveryAddressId: "a-c1b", deliverySlotId: slots[0].id, items: [{ listingId: "l4", quantity: 2 }] }, NOW);
 }
 

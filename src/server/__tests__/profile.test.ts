@@ -24,7 +24,7 @@ afterEach(async () => {
 });
 
 async function homeOrder() {
-    const [slot] = await getAvailableSlots(handle.db, "z-mum-w", SEEDED_AT);
+    const [slot] = await getAvailableSlots(handle.db, "z-nzb", SEEDED_AT);
     return placeOrder(handle.db, {
         buyerId: "c1",
         buyerType: "household",
@@ -36,36 +36,36 @@ async function homeOrder() {
 
 describe("addresses and zones", () => {
     it("links a new address to the zone that covers its PIN code", async () => {
-        const covered = await addAddress(handle.db, "c2", { label: "Office", line1: "12 MG Road", city: "Pune", state: "Maharashtra", pincode: "411038" });
-        expect(covered.zone?.id).toBe("z-pune");
+        const covered = await addAddress(handle.db, "c2", { label: "Office", line1: "12 Main Road, Shakkarnagar", city: "Bodhan", state: "Telangana", pincode: "503180" });
+        expect(covered.zone?.id).toBe("z-bodhan");
 
-        const outside = await addAddress(handle.db, "c2", { line1: "1 Lake View", city: "Nagpur", state: "Maharashtra", pincode: "440001" });
+        const outside = await addAddress(handle.db, "c2", { line1: "1 Market Road", city: "Armoor", state: "Telangana", pincode: "503224" });
         expect(outside.zone).toBeNull();
         expect(outside.address.zoneId).toBeNull();
     });
 
     it("rejects a PIN code that isn't six digits", async () => {
-        await expect(addAddress(handle.db, "c2", { line1: "1 Lake View", city: "Pune", state: "MH", pincode: "4110" })).rejects.toThrow(/PIN/);
+        await expect(addAddress(handle.db, "c2", { line1: "1 Market Road", city: "Bodhan", state: "TS", pincode: "5031" })).rejects.toThrow(/PIN/);
     });
 
     it("gives checkout only future slots with room, per zone", async () => {
-        const slots = await getAvailableSlots(handle.db, "z-mum-w", SEEDED_AT);
+        const slots = await getAvailableSlots(handle.db, "z-nzb", SEEDED_AT);
         expect(slots).toHaveLength(6);
         await handle.db.update(deliverySlots).set({ booked: 20 }).where(eq(deliverySlots.id, slots[0].id));
-        expect(await getAvailableSlots(handle.db, "z-mum-w", SEEDED_AT)).toHaveLength(5);
+        expect(await getAvailableSlots(handle.db, "z-nzb", SEEDED_AT)).toHaveLength(5);
 
         const { addresses, slotsByZone } = await getCheckoutData(handle.db, "c1", true, SEEDED_AT);
-        expect(addresses.map((a) => a.zone?.id ?? null)).toEqual([null, "z-mum-w"]);
-        expect(Object.keys(slotsByZone)).toEqual(["z-mum-w"]);
-        expect(slotsByZone["z-mum-w"][0].spotsLeft).toBe(20);
+        expect(addresses.map((a) => a.zone?.id ?? null)).toEqual([null, "z-nzb"]);
+        expect(Object.keys(slotsByZone)).toEqual(["z-nzb"]);
+        expect(slotsByZone["z-nzb"][0].spotsLeft).toBe(20);
     });
 });
 
 describe("restaurants", () => {
     it("reuses an existing restaurant and creates one for a new account", async () => {
         expect((await ensureRestaurant(handle.db, "u2", "ignored")).id).toBe("r-u2");
-        const created = await ensureRestaurant(handle.db, "c2", "Arjun's Cafe");
-        expect(created.name).toBe("Arjun's Cafe");
+        const created = await ensureRestaurant(handle.db, "c2", "Karthik's Tiffin Centre");
+        expect(created.name).toBe("Karthik's Tiffin Centre");
         expect((await ensureRestaurant(handle.db, "c2", "Again")).id).toBe(created.id);
     });
 });
