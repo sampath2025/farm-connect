@@ -1,0 +1,146 @@
+# Builds the signed Android App Bundle for Google Play in the cloud, so nobody needs Android tools on
+# their own computer. See docs/android-play-store.md, "Build the app file in GitHub".
+#
+# - Run by hand (Actions > Android app > Run workflow): signs with the upload key kept in this repo's
+#   secrets and attaches app-release-bundle.aab to the run. The first run makes the upload key and
+#   saves it as secrets, using the ANDROID_SECRETS_TOKEN secret.
+# - On pull requests that touch the Android setup: builds with a throwaway key that is never kept,
+#   just to check that the build still works. Nothing is attached.
+#
+# The keystore never leaves the runner except as an encrypted repository secret, and is never
+# committed or attached to a run.
+name: Android app
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - android/twa-manifest.json
+      - .github/workflows/android.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Bubblewrap with the runner's JDK 17 and Android SDK
+        run: |
+          set -euo pipefail
+          SDK="$ANDROID_HOME"
+          # Bubblewrap 1.28.1 signs with build-tools 36.1.0.
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;36.1.0" > /dev/null
+          # Bubblewrap looks for sdkmanager in <sdk>/bin or <sdk>/tools/bin.
+          if [ ! -e "$SDK/bin" ]; then
+            ln -s "$SDK/cmdline-tools/latest/bin" "$SDK/bin" 2>/dev/null || sudo ln -s "$SDK/cmdline-tools/latest/bin" "$SDK/bin"
+          fi
+          mkdir -p ~/.bubblewrap
+          jq -n --arg jdk "$JAVA_HOME_17_X64" --arg sdk "$SDK" '{jdkPath: $jdk, androidSdkPath: $sdk}' > ~/.bubblewrap/config.json
+          npm install -g @bubblewrap/cli@1.28.1
+
+      - name: Get the upload key
+        id: key
+        env:
+          EVENT: ${{ github.event_name }}
+          # Secrets are only read when the build is run by hand, never on pull requests.
+          KEYSTORE_B64: ${{ github.event_name == 'workflow_dispatch' && secrets.ANDROID_UPLOAD_KEYSTORE_B64 || '' }}
+          KEY_PASSWORD: ${{ github.event_name == 'workflow_dispatch' && secrets.ANDROID_UPLOAD_KEY_PASSWORD || '' }}
+          SECRETS_TOKEN: ${{ github.event_name == 'workflow_dispatch' && secrets.ANDROID_SECRETS_TOKEN || '' }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd android
+          make_key() {
+            keytool -genkeypair -noprompt -keystore farmconnect-upload.keystore -storetype PKCS12 \
+              -alias upload -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$1" -keypass "$1" -dname "CN=FarmConnect" > /dev/null 2>&1
+          }
+          if [ "$EVENT" != "workflow_dispatch" ]; then
+            PASS=$(openssl rand -hex 24); echo "::add-mask::$PASS"
+            make_key "$PASS"
+            echo "kind=throwaway" >> "$GITHUB_OUTPUT"
+          elif [ -n "$KEYSTORE_B64" ]; then
+            if [ -z "$KEY_PASSWORD" ]; then
+              echo "::error::The ANDROID_UPLOAD_KEY_PASSWORD secret is missing."
+              exit 1
+            fi
+            echo "$KEYSTORE_B64" | base64 -d > farmconnect-upload.keystore
+            PASS="$KEY_PASSWORD"
+            echo "kind=saved" >> "$GITHUB_OUTPUT"
+          elif [ -n "$SECRETS_TOKEN" ]; then
+            # First run: make the upload key and keep it only as encrypted repository secrets.
+            PASS=$(openssl rand -hex 24); echo "::add-mask::$PASS"
+            make_key "$PASS"
+            GH_TOKEN="$SECRETS_TOKEN" gh secret set ANDROID_UPLOAD_KEY_PASSWORD --repo "$REPO" --body "$PASS"
+            base64 -w0 farmconnect-upload.keystore | GH_TOKEN="$SECRETS_TOKEN" gh secret set ANDROID_UPLOAD_KEYSTORE_B64 --repo "$REPO"
+            echo "kind=new" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::There is no upload key yet. Add the ANDROID_SECRETS_TOKEN secret as docs/android-play-store.md says, then run this again."
+            exit 1
+          fi
+          {
+            echo "BUBBLEWRAP_KEYSTORE_PASSWORD=$PASS"
+            echo "BUBBLEWRAP_KEY_PASSWORD=$PASS"
+          } >> "$GITHUB_ENV"
+          FP=$(keytool -list -v -keystore farmconnect-upload.keystore -alias upload -storepass "$PASS" | sed -n 's/^[[:space:]]*SHA256: //p')
+          echo "fingerprint=$FP" >> "$GITHUB_OUTPUT"
+
+      - name: Build the app bundle
+        env:
+          RUN: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          cd android
+          # Every Play upload needs a higher version code, so use this workflow's run number.
+          jq --argjson code "$RUN" --arg name "1.0.$RUN" \
+            '.appVersionCode = $code | .appVersionName = $name' twa-manifest.json > twa-manifest.tmp
+          mv twa-manifest.tmp twa-manifest.json
+          bubblewrap update --skipVersionUpgrade
+          bubblewrap build
+          ls -l app-release-bundle.aab app-release-signed.apk
+
+      - name: Remove the keystore from the runner
+        if: always()
+        run: rm -f android/farmconnect-upload.keystore
+
+      - name: Attach the app files to this run
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: farmconnect-android-${{ github.run_number }}
+          path: |
+            android/app-release-bundle.aab
+            android/app-release-signed.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Summary
+        env:
+          KIND: ${{ steps.key.outputs.kind }}
+          FP: ${{ steps.key.outputs.fingerprint }}
+          RUN: ${{ github.run_number }}
+        run: |
+          {
+            if [ "$KIND" = "throwaway" ]; then
+              echo "Build check passed, signed with a throwaway key. Nothing is attached."
+            else
+              echo "### FarmConnect 1.0.$RUN (version code $RUN)"
+              echo ""
+              echo "Download **farmconnect-android-$RUN** below and upload \`app-release-bundle.aab\` to Play Console."
+              [ "$KIND" = "new" ] && echo "" && echo "A new upload key was made and saved as repository secrets. You can now delete the ANDROID_SECRETS_TOKEN secret and its token."
+              echo ""
+              echo "Upload key SHA-256: \`$FP\`"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

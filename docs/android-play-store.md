@@ -30,7 +30,35 @@ say), Capacitor can replace the shell without changing the web app.
 - `android/twa-manifest.json`: the Bubblewrap config. The package name is
   `io.github.sampath2025.farmconnect`. It can't be changed after the first upload to Play.
 
+## Build the app file in GitHub (no terminal needed)
+
+The **Android app** workflow (`.github/workflows/android.yml`) builds the signed `app-release-bundle.aab`
+on GitHub's servers. The upload key is made there on the first run and kept only as encrypted repository
+secrets: it is never committed, never attached to a run, and nobody can read it back.
+
+First time only, give the workflow a short-lived token so it can save the key:
+
+1. On GitHub, open your profile picture > **Settings > Developer settings > Personal access tokens >
+   Fine-grained tokens > Generate new token**. Name it `FarmConnect upload key`, set it to expire in
+   7 days, choose **Only select repositories > farm-connect**, and under **Repository permissions** set
+   **Secrets** to **Read and write**. Generate it and copy it.
+2. In the farm-connect repository, open **Settings > Secrets and variables > Actions > New repository
+   secret**. Name it `ANDROID_SECRETS_TOKEN` and paste the token.
+
+Then, for the first release and every update:
+
+1. Open the repository's **Actions** tab, pick **Android app**, and press **Run workflow** (branch `main`).
+2. When the run finishes (about 5 minutes), download **farmconnect-android-N** from the run's page and
+   unzip it. It holds `app-release-bundle.aab` for Play Console and `app-release-signed.apk` to try on a phone.
+3. After the first run has saved the key, delete the `ANDROID_SECRETS_TOKEN` secret and the token itself.
+
+Each run uses its run number as the version code, so every upload is higher than the last. If the upload
+key is ever lost (say the repository is deleted), Play Console can reset it under **App integrity**,
+because Google holds the app signing key.
+
 ## Build the signed release (on your own computer)
+
+This is the other way, if you'd rather keep the upload key yourself.
 
 You need Node.js. Bubblewrap downloads its own JDK and Android build tools the first time and
 asks you to accept the Android SDK licence.
