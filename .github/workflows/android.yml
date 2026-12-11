@@ -41,7 +41,7 @@ jobs:
           set -euo pipefail
           SDK="$ANDROID_HOME"
           # Bubblewrap 1.28.1 signs with build-tools 36.1.0.
-          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;36.1.0" > /dev/null
+          (yes || true) | "$SDK/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;36.1.0" > /dev/null
           # Bubblewrap looks for sdkmanager in <sdk>/bin or <sdk>/tools/bin.
           if [ ! -e "$SDK/bin" ]; then
             ln -s "$SDK/cmdline-tools/latest/bin" "$SDK/bin" 2>/dev/null || sudo ln -s "$SDK/cmdline-tools/latest/bin" "$SDK/bin"
