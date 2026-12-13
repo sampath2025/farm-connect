@@ -63,9 +63,10 @@ export const users = pgTable("user", {
     emailVerified: boolean("email_verified").notNull().default(false),
     image: text("image"),
     role: userRole("role").notNull().default("customer"),
+    /** +91 and 10 digits (see lib/phone.ts), saved at checkout and used to find a forgotten account. */
     phone: text("phone"),
     ...timestamps,
-});
+}, (t) => [index("user_phone_idx").on(t.phone)]);
 
 // --- Auth (Better Auth's session, account and verification tables) ---
 
@@ -128,6 +129,17 @@ export const signInLockouts = pgTable("sign_in_lockout", {
     failures: integer("failures").notNull().default(0),
     lockedUntil: timestamp("locked_until", { withTimezone: true }),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * How many recovery emails a phone number has asked for in the current hour. Typing someone's
+ * number into "Forgot PIN or email?" can't flood their inbox, and the count is per number, so it
+ * says nothing about whether the number has an account.
+ */
+export const recoveryRequests = pgTable("recovery_request", {
+    phone: text("phone").primaryKey(),
+    count: integer("count").notNull().default(0),
+    windowStartedAt: timestamp("window_started_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const deliveryZones = pgTable("delivery_zone", {

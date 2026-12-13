@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { DeleteAccountForm } from "@/components/account/delete-account-form";
 import { DEMO_USER_IDS } from "@/db/seed";
+import { formatIndianMobile } from "@/lib/phone";
 import { ROLE_LABELS, type Role } from "@/lib/roles";
 import { getCurrentUser } from "@/server/session";
 
@@ -24,6 +25,8 @@ export default async function AccountPage() {
                     <dd>{user.name}</dd>
                     <dt className="text-muted-foreground">Email</dt>
                     <dd className="break-all">{user.email}</dd>
+                    <dt className="text-muted-foreground">Mobile</dt>
+                    <dd>{isDemo || !user.phone ? <span className="text-muted-foreground">Added when you check out</span> : formatIndianMobile(user.phone)}</dd>
                     <dt className="text-muted-foreground">Account type</dt>
                     <dd>{ROLE_LABELS[role]}</dd>
                 </dl>

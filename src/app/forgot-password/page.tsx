@@ -4,11 +4,11 @@ import { ForgotPasswordForm } from "@/components/password-reset-forms";
 import { emailEnabled } from "@/server/email";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Forgot PIN · FarmConnect" };
+export const metadata: Metadata = { title: "Forgot PIN or email · FarmConnect" };
 
 export default function ForgotPasswordPage() {
     return (
-        <AuthPageShell title="Forgot your PIN?" subtitle="We'll email you a link to choose a new one">
+        <AuthPageShell title="Forgot your PIN or email?" subtitle="Use your email or the mobile number you gave at checkout">
             <ForgotPasswordForm emailOn={emailEnabled()} />
         </AuthPageShell>
     );

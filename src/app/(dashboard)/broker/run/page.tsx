@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CheckCircle2, Home, MapPin, Navigation, PackageCheck, Store, Tractor } from "lucide-react";
+import { CheckCircle2, Home, MapPin, Navigation, PackageCheck, Phone, Store, Tractor } from "lucide-react";
 import { BrokerOrderActions } from "@/components/broker/order-actions";
 import { RunBulkActions } from "@/components/broker/run-bulk-actions";
 import { shortOrderId } from "@/components/orders/orders-list";
@@ -7,6 +7,7 @@ import { StatusBadge } from "@/components/orders/status-badge";
 import { db } from "@/db";
 import { addDays, describeDeliveryDate, istDate } from "@/lib/delivery-date";
 import { buildRun, formatQuantity, pickRunDate } from "@/lib/delivery-run";
+import { formatIndianMobile, normalizeIndianMobile } from "@/lib/phone";
 import { formatPaise } from "@/lib/pricing";
 import { getDeliveryRun, getRunDates } from "@/server/orders";
 import { requireRole } from "@/server/session";
@@ -208,6 +209,16 @@ export default async function DeliveryRunPage({ searchParams }: { searchParams: 
                                                     </div>
                                                     {!delivered && (
                                                         <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:justify-end">
+                                                            {normalizeIndianMobile(order.buyer.phone) && (
+                                                                <a
+                                                                    href={`tel:${normalizeIndianMobile(order.buyer.phone)}`}
+                                                                    className="inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-sm font-medium hover:bg-muted"
+                                                                    aria-label={`Call ${who} on ${formatIndianMobile(order.buyer.phone)}`}
+                                                                >
+                                                                    <Phone className="h-4 w-4" />
+                                                                    Call
+                                                                </a>
+                                                            )}
                                                             {order.status === "out_for_delivery" && (
                                                                 <a
                                                                     href={directionsHref(order.deliveryAddress)}

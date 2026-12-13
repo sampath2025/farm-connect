@@ -4,6 +4,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import type { Database } from "@/db/client";
 import * as schema from "@/db/schema";
+import { normalizeIndianMobile } from "@/lib/phone";
 import { isPin, PIN_LENGTH } from "@/lib/pin";
 import { SELF_SIGNUP_ROLES } from "@/lib/roles";
 import { assertNotLocked, clearWrongPins, recordWrongPin } from "./pin-lockout";
@@ -39,6 +40,11 @@ function vercelOrigins() {
         .map((host) => `https://${host}`);
 }
 
+/** Phone numbers are kept in one form, so recovery can find them; anything that isn't a mobile number is dropped. */
+function storedPhone(phone: unknown) {
+    return phone == null || phone === "" ? null : normalizeIndianMobile(phone);
+}
+
 export function createAuth(
     db: Database,
     options: { nextCookies?: boolean; secret?: string; sendEmail?: SendEmail } = {}
@@ -60,7 +66,7 @@ export function createAuth(
             // A new password signs out every other device, in case the old one leaked.
             revokeSessionsOnPasswordReset: true,
             sendResetPassword: async ({ user, url }) => {
-                await sendEmail({ to: user.email, ...resetPasswordEmail(user.name, url) });
+                await sendEmail({ to: user.email, ...resetPasswordEmail(user.name, url, user.email) });
             },
             // A new PIN lifts any lock from wrong guesses.
             onPasswordReset: async ({ user }) => {
@@ -117,7 +123,7 @@ export function createAuth(
                         if (!(SELF_SIGNUP_ROLES as readonly string[]).includes(role)) {
                             throw new APIError("BAD_REQUEST", { message: "That role can't be chosen at sign-up." });
                         }
-                        return { data: { ...user, role } };
+                        return { data: { ...user, role, phone: storedPhone((user as { phone?: unknown }).phone) } };
                     },
                 },
                 update: {
@@ -126,6 +132,7 @@ export function createAuth(
                         if (context && "role" in user) {
                             throw new APIError("FORBIDDEN", { message: "Your role can't be changed here." });
                         }
+                        if ("phone" in user) return { data: { ...user, phone: storedPhone(user.phone) } };
                     },
                 },
             },

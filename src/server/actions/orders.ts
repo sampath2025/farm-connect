@@ -7,6 +7,10 @@ import { markCreditPaid } from "../credit";
 import { getReorderLines } from "../reorder";
 import { addAddress, ensureRestaurant, type AddressInput } from "../profile";
 import { requireRole } from "../session";
+import { DomainError } from "../errors";
+import { savePhone } from "../recovery";
+import { normalizeIndianMobile } from "@/lib/phone";
+import { demoAccountFor } from "@/lib/demo";
 import { run } from "./run";
 
 interface CheckoutInput {
@@ -15,12 +19,15 @@ interface CheckoutInput {
     deliverySlotId?: string;
     notes?: string;
     paymentMethod?: "cash_on_delivery" | "credit";
+    /** The buyer's mobile number, for the delivery partner and to find the account if they forget their email. */
+    phone?: string;
 }
 
 /** Places the signed-in buyer's order. Who is buying, and at which price, is decided here, never by the browser. */
 export async function placeOrderAction(input: CheckoutInput) {
     const user = await requireRole(["restaurant", "customer"], "/");
     return run(async () => {
+        if (!normalizeIndianMobile(input.phone)) throw new DomainError("invalid_input", "Enter a 10-digit mobile number, like 98480 12345.");
         const isRestaurant = user.role === "restaurant";
         const restaurant = isRestaurant ? await ensureRestaurant(db, user.id, user.name) : null;
         const order = await placeOrder(db, {
@@ -34,6 +41,8 @@ export async function placeOrderAction(input: CheckoutInput) {
             paymentMethod: isRestaurant && input.paymentMethod === "credit" ? "credit" : "cash_on_delivery",
             items: input.items,
         });
+        // The shared demo accounts never keep a number, so one visitor's number isn't shown to the next.
+        if (!demoAccountFor(user.email)) await savePhone(db, user.id, input.phone);
         revalidatePath(isRestaurant ? "/restaurant" : "/shop", "layout");
         revalidatePath("/broker");
         revalidatePath("/farmer");

@@ -1,6 +1,8 @@
 import { CheckoutForm } from "@/components/checkout/checkout-form";
 import { db } from "@/db";
 import { getCheckoutData } from "@/server/checkout";
+import { demoAccountFor } from "@/lib/demo";
+import { formatIndianMobile } from "@/lib/phone";
 import { requireRole } from "@/server/session";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +23,7 @@ export default async function CheckoutPage() {
                 slotsByZone={slotsByZone}
                 shopHref="/shop"
                 ordersHref="/shop/orders"
+                savedPhone={demoAccountFor(user.email) ? "" : formatIndianMobile(user.phone)}
             />
         </div>
     );

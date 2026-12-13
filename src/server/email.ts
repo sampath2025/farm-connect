@@ -47,11 +47,14 @@ export const sendEmail: SendEmail = async (email) => {
     }
 };
 
-export function resetPasswordEmail(name: string, url: string): Omit<Email, "to"> {
+/** Names the address it went to, so the same email answers "which email did I sign up with?". */
+export function resetPasswordEmail(name: string, url: string, email: string): Omit<Email, "to"> {
     return {
         subject: "Reset your FarmConnect PIN",
         text: [
             `Hi ${name},`,
+            "",
+            `You sign in to FarmConnect with this email address: ${email}`,
             "",
             "Someone asked to reset the PIN for your FarmConnect account. To choose a new one, open this link within the next hour:",
             "",

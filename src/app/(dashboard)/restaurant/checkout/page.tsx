@@ -4,6 +4,8 @@ import { CUTOFF_HOUR_IST, describeDeliveryDate, nextRouteDate } from "@/lib/deli
 import { getCheckoutData } from "@/server/checkout";
 import { creditDueOn, getCreditSummary } from "@/server/credit";
 import { getRestaurantForOwner } from "@/server/profile";
+import { demoAccountFor } from "@/lib/demo";
+import { formatIndianMobile } from "@/lib/phone";
 import { requireRole } from "@/server/session";
 
 export const dynamic = "force-dynamic";
@@ -34,6 +36,7 @@ export default async function CheckoutPage() {
                 slotsByZone={slotsByZone}
                 shopHref="/restaurant"
                 ordersHref="/restaurant/orders"
+                savedPhone={demoAccountFor(user.email) ? "" : formatIndianMobile(user.phone)}
                 credit={credit}
             />
         </div>

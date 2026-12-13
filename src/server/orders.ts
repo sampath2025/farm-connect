@@ -429,7 +429,8 @@ export async function getDeliveryRun(db: Database, deliveryDate: string) {
         where: and(eq(orders.deliveryDate, deliveryDate), inArray(orders.status, [...OPEN_OR_DONE])),
         orderBy: asc(orders.createdAt),
         with: {
-            buyer: { columns: { name: true } },
+            // The number the buyer gave at checkout, so the delivery partner can call about a drop.
+            buyer: { columns: { name: true, phone: true } },
             restaurant: { columns: { name: true } },
             deliveryAddress: true,
             deliverySlot: true,
