@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -61,6 +62,40 @@ export function AuthForm({ next, demoRole }: { next: string | null; demoRole?: s
 
     return (
         <div className="w-full max-w-md space-y-4">
+            {SHOW_DEMO_ACCOUNTS && (
+                <div className="rounded-2xl border border-border/70 bg-card p-4 text-sm">
+                    <p className="font-medium">Try a demo account</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">Tap a role to go straight in. Tap another any time to switch.</p>
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                        {DEMO_ACCOUNTS.map((account) => {
+                            const selected = email === account.email;
+                            const loading = demoPending === account.email;
+                            return (
+                                <Button
+                                    key={account.email}
+                                    type="button"
+                                    variant="outline"
+                                    aria-pressed={selected}
+                                    disabled={pending || demoPending !== null}
+                                    className={`h-11 rounded-full ${selected ? "border-primary bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary" : ""}`}
+                                    onClick={() => signInAsDemo(account)}
+                                >
+                                    {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+                                    {account.label}
+                                </Button>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
+            {SHOW_DEMO_ACCOUNTS && (
+                <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                    <span className="h-px flex-1 bg-border" />
+                    <span>Or use your own account</span>
+                    <span className="h-px flex-1 bg-border" />
+                </div>
+            )}
+
             <form onSubmit={submit} className="bg-card p-6 sm:p-8 rounded-2xl shadow-xl shadow-primary/5 border border-border/70 space-y-4">
                 <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1 text-sm font-medium">
                     {(["sign-in", "sign-up"] as const).map((value) => (
@@ -110,38 +145,19 @@ export function AuthForm({ next, demoRole }: { next: string | null; demoRole?: s
                         autoComplete={mode === "sign-in" ? "current-password" : "new-password"}
                     />
                 </label>
+                {mode === "sign-in" && (
+                    <div className="-mt-2 text-right text-sm">
+                        <Link href="/forgot-password" className="text-primary underline-offset-4 hover:underline">
+                            Forgot password?
+                        </Link>
+                    </div>
+                )}
 
                 <Button type="submit" className="w-full h-11 rounded-full" disabled={pending || demoPending !== null}>
                     {pending ? "Please wait…" : mode === "sign-in" ? "Sign in" : "Create account"}
                 </Button>
             </form>
 
-            {SHOW_DEMO_ACCOUNTS && mode === "sign-in" && (
-                <div className="rounded-2xl border border-border/70 bg-card p-4 text-sm">
-                    <p className="font-medium">Try a demo account</p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">Tap a role to go straight in. Tap another any time to switch.</p>
-                    <div className="mt-3 grid grid-cols-2 gap-2">
-                        {DEMO_ACCOUNTS.map((account) => {
-                            const selected = email === account.email;
-                            const loading = demoPending === account.email;
-                            return (
-                                <Button
-                                    key={account.email}
-                                    type="button"
-                                    variant="outline"
-                                    aria-pressed={selected}
-                                    disabled={pending || demoPending !== null}
-                                    className={`h-11 rounded-full ${selected ? "border-primary bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary" : ""}`}
-                                    onClick={() => signInAsDemo(account)}
-                                >
-                                    {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-                                    {account.label}
-                                </Button>
-                            );
-                        })}
-                    </div>
-                </div>
-            )}
         </div>
     );
 }

@@ -5,6 +5,7 @@ import { nextCookies } from "better-auth/next-js";
 import type { Database } from "@/db/client";
 import * as schema from "@/db/schema";
 import { SELF_SIGNUP_ROLES } from "@/lib/roles";
+import { resetPasswordEmail, sendEmail as defaultSendEmail, verifyEmailEmail, type SendEmail } from "./email";
 
 const DEV_SECRET = "farmconnect-local-development-secret-not-for-production";
 
@@ -36,14 +37,37 @@ function vercelOrigins() {
         .map((host) => `https://${host}`);
 }
 
-export function createAuth(db: Database, options: { nextCookies?: boolean; secret?: string } = {}) {
+export function createAuth(
+    db: Database,
+    options: { nextCookies?: boolean; secret?: string; sendEmail?: SendEmail } = {}
+) {
+    const sendEmail = options.sendEmail ?? defaultSendEmail;
     return betterAuth({
         appName: "FarmConnect",
         secret: options.secret ?? resolveSecret(),
         baseURL: resolveBaseUrl(),
         trustedOrigins: vercelOrigins(),
         database: drizzleAdapter(db, { provider: "pg", schema, usePlural: true }),
-        emailAndPassword: { enabled: true, minPasswordLength: 8 },
+        emailAndPassword: {
+            enabled: true,
+            minPasswordLength: 8,
+            // Sign-in doesn't wait for the email check, so people can order while the email service is set up.
+            requireEmailVerification: false,
+            resetPasswordTokenExpiresIn: 60 * 60,
+            // A new password signs out every other device, in case the old one leaked.
+            revokeSessionsOnPasswordReset: true,
+            sendResetPassword: async ({ user, url }) => {
+                await sendEmail({ to: user.email, ...resetPasswordEmail(user.name, url) });
+            },
+        },
+        emailVerification: {
+            sendOnSignUp: true,
+            autoSignInAfterVerification: true,
+            expiresIn: 24 * 60 * 60,
+            sendVerificationEmail: async ({ user, url }) => {
+                await sendEmail({ to: user.email, ...verifyEmailEmail(user.name, url) });
+            },
+        },
         rateLimit: {
             // Better Auth's default allows 3 sign-ins, then blocks until 10 quiet seconds pass. Someone
             // trying the demo roles one after another hit that on the fourth tap. 20 a minute per
