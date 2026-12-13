@@ -5,7 +5,9 @@ import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { PinInput } from "@/components/pin-input";
 import { authClient, friendlyAuthError } from "@/lib/auth-client";
+import { isPin } from "@/lib/pin";
 
 const inputClass =
     "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
@@ -35,7 +37,7 @@ export function ForgotPasswordForm({ emailOn }: { emailOn: boolean }) {
                 <CheckCircle2 className="h-8 w-8 text-primary" />
                 <p className="font-medium">Check your email</p>
                 <p className="text-sm text-muted-foreground">
-                    If {email} has a FarmConnect account, a link to choose a new password is on its way. It works for one hour.
+                    If {email} has a FarmConnect account, a link to choose a new PIN is on its way. It works for one hour.
                 </p>
                 <Button asChild variant="outline" className="w-full h-11 rounded-full">
                     <Link href="/login">Back to sign in</Link>
@@ -46,7 +48,7 @@ export function ForgotPasswordForm({ emailOn }: { emailOn: boolean }) {
 
     return (
         <form onSubmit={submit} className={cardClass}>
-            <p className="text-sm text-muted-foreground">Enter the email you signed up with and we&apos;ll send you a link to choose a new password.</p>
+            <p className="text-sm text-muted-foreground">Enter the email you signed up with and we&apos;ll send you a link to choose a new 4-digit PIN.</p>
             {!emailOn && (
                 <p className="rounded-lg bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-300">
                     Reset emails aren&apos;t switched on for this site yet, so no email will arrive. The demo accounts don&apos;t need one.
@@ -91,8 +93,8 @@ export function ResetPasswordForm({ token, invalid }: { token: string | null; in
         return (
             <div className={cardClass} role="status">
                 <CheckCircle2 className="h-8 w-8 text-primary" />
-                <p className="font-medium">Your password is changed</p>
-                <p className="text-sm text-muted-foreground">Any other device that was signed in has been signed out. Sign in with your new password.</p>
+                <p className="font-medium">Your PIN is changed</p>
+                <p className="text-sm text-muted-foreground">Any other device that was signed in has been signed out. Sign in with your new PIN.</p>
                 <Button asChild className="w-full h-11 rounded-full">
                     <Link href="/login">Sign in</Link>
                 </Button>
@@ -102,8 +104,12 @@ export function ResetPasswordForm({ token, invalid }: { token: string | null; in
 
     async function submit(event: React.FormEvent) {
         event.preventDefault();
+        if (!isPin(password)) {
+            toast.error("Your PIN is 4 digits.");
+            return;
+        }
         if (password !== confirm) {
-            toast.error("The two passwords don't match.");
+            toast.error("The two PINs don't match.");
             return;
         }
         setPending(true);
@@ -118,33 +124,13 @@ export function ResetPasswordForm({ token, invalid }: { token: string | null; in
 
     return (
         <form onSubmit={submit} className={cardClass}>
-            <label className="block space-y-1.5 text-sm font-medium">
-                <span>New password</span>
-                <input
-                    className={inputClass}
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                    minLength={8}
-                    autoComplete="new-password"
-                />
-            </label>
-            <label className="block space-y-1.5 text-sm font-medium">
-                <span>Type it again</span>
-                <input
-                    className={inputClass}
-                    type="password"
-                    value={confirm}
-                    onChange={(e) => setConfirm(e.target.value)}
-                    required
-                    minLength={8}
-                    autoComplete="new-password"
-                />
-            </label>
-            <p className="text-xs text-muted-foreground">At least 8 characters.</p>
+            <div className="grid grid-cols-2 gap-3">
+                <PinInput id="reset-pin" label="New PIN" value={password} onChange={setPassword} autoComplete="new-password" />
+                <PinInput id="reset-pin-again" label="Type it again" value={confirm} onChange={setConfirm} autoComplete="new-password" />
+            </div>
+            <p className="text-xs text-muted-foreground">4 digits. Avoid 1234 or your birth year.</p>
             <Button type="submit" className="w-full h-11 rounded-full" disabled={pending}>
-                {pending ? "Please wait…" : "Save new password"}
+                {pending ? "Please wait…" : "Save new PIN"}
             </Button>
         </form>
     );

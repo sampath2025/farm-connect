@@ -9,8 +9,8 @@ import { getCurrentUser } from "@/server/session";
 
 export const dynamic = "force-dynamic";
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; demo?: string }> }) {
-    const { next, demo } = await searchParams;
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; demo?: string; mode?: string }> }) {
+    const { next, demo, mode } = await searchParams;
     const nextPath = safeNextPath(next);
 
     // A signed-in visitor sees who they are and can continue, sign out, or switch to another account.
@@ -37,7 +37,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
                 </div>
             )}
 
-            <AuthForm next={nextPath} demoRole={demo ?? null} />
+            <AuthForm next={nextPath} demoRole={demo ?? null} initialMode={mode === "create" ? "sign-up" : "sign-in"} />
 
             <div className="mt-8">
                 <Link href="/">

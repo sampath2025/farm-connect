@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { PIN_MAX_TRIES } from "@/lib/pin";
 import { DEMO_PASSWORD } from "@/db/seed";
 import { createAuth } from "../auth";
 import { emailEnabled, sendEmail, type Email } from "../email";
@@ -27,39 +28,39 @@ function linkIn(email: Email) {
     return new URL(line.trim(), "http://localhost");
 }
 
-describe("password reset", () => {
-    it("emails a one-hour link, sets the new password and refuses the old one", async () => {
+describe("PIN reset", () => {
+    it("emails a one-hour link, sets the new PIN and refuses the old one", async () => {
         const { auth, sent, close } = await setup();
-        await auth.api.signUpEmail({ body: { name: "Meera Patil", email: "meera@example.com", password: "harvest-2026" } });
+        await auth.api.signUpEmail({ body: { name: "Meera Patil", email: "meera@example.com", password: "4821" } });
         sent.length = 0;
 
         await auth.api.requestPasswordReset({ body: { email: "meera@example.com", redirectTo: "/reset-password" } });
         expect(sent).toHaveLength(1);
         expect(sent[0].to).toBe("meera@example.com");
-        expect(sent[0].subject).toBe("Reset your FarmConnect password");
+        expect(sent[0].subject).toBe("Reset your FarmConnect PIN");
 
         // The link goes to Better Auth's check, which then redirects to /reset-password?token=…
         const link = linkIn(sent[0]);
         expect(link.searchParams.get("callbackURL")).toBe("/reset-password");
         const token = link.pathname.split("/").pop()!;
 
-        await auth.api.resetPassword({ body: { newPassword: "new-harvest-2026", token } });
+        await auth.api.resetPassword({ body: { newPassword: "5930", token } });
 
-        const ok = await auth.api.signInEmail({ body: { email: "meera@example.com", password: "new-harvest-2026" } });
+        const ok = await auth.api.signInEmail({ body: { email: "meera@example.com", password: "5930" } });
         expect(ok.user.email).toBe("meera@example.com");
-        await expect(auth.api.signInEmail({ body: { email: "meera@example.com", password: "harvest-2026" } })).rejects.toThrow();
+        await expect(auth.api.signInEmail({ body: { email: "meera@example.com", password: "4821" } })).rejects.toThrow();
         await close();
     });
 
     it("lets a reset link work only once", async () => {
         const { auth, sent, close } = await setup();
-        await auth.api.signUpEmail({ body: { name: "Kabir Rao", email: "kabir@example.com", password: "groceries-2026" } });
+        await auth.api.signUpEmail({ body: { name: "Kabir Rao", email: "kabir@example.com", password: "7305" } });
         sent.length = 0;
         await auth.api.requestPasswordReset({ body: { email: "kabir@example.com", redirectTo: "/reset-password" } });
         const token = linkIn(sent[0]).pathname.split("/").pop()!;
 
-        await auth.api.resetPassword({ body: { newPassword: "first-change-2026", token } });
-        await expect(auth.api.resetPassword({ body: { newPassword: "second-change-2026", token } })).rejects.toThrow();
+        await auth.api.resetPassword({ body: { newPassword: "1468", token } });
+        await expect(auth.api.resetPassword({ body: { newPassword: "2579", token } })).rejects.toThrow();
         await close();
     });
 
@@ -80,11 +81,81 @@ describe("password reset", () => {
     });
 });
 
+describe("4-digit PIN", () => {
+    it.each(["123", "12345", "abcd", "12a4", "harvest-2026"])("refuses %s as a PIN at sign-up", async (pin) => {
+        const { auth, close } = await setup();
+        await expect(
+            auth.api.signUpEmail({ body: { name: "Ravi", email: `ravi-${pin.length}-${pin}@example.com`, password: pin } })
+        ).rejects.toThrow(/4 digits/);
+        await close();
+    });
+
+    it("refuses a reset to anything but 4 digits", async () => {
+        const { auth, sent, close } = await setup();
+        await auth.api.signUpEmail({ body: { name: "Meera Patil", email: "meera@example.com", password: "4821" } });
+        sent.length = 0;
+        await auth.api.requestPasswordReset({ body: { email: "meera@example.com", redirectTo: "/reset-password" } });
+        const token = linkIn(sent[0]).pathname.split("/").pop()!;
+        await expect(auth.api.resetPassword({ body: { newPassword: "long-password-2026", token } })).rejects.toThrow(/4 digits/);
+        await close();
+    });
+
+    it(`locks sign-in for 15 minutes after ${PIN_MAX_TRIES} wrong PINs, even with the right one`, async () => {
+        const { auth, close } = await setup();
+        await auth.api.signUpEmail({ body: { name: "Meera Patil", email: "meera@example.com", password: "4821" } });
+        for (let i = 0; i < PIN_MAX_TRIES; i++) {
+            await expect(auth.api.signInEmail({ body: { email: "meera@example.com", password: "0000" } })).rejects.toThrow();
+        }
+        await expect(auth.api.signInEmail({ body: { email: "Meera@Example.com", password: "4821" } })).rejects.toThrow(
+            /Too many wrong PINs\. Try again in 15 minutes/
+        );
+        await close();
+    });
+
+    it("forgets wrong tries after a right PIN", async () => {
+        const { auth, close } = await setup();
+        await auth.api.signUpEmail({ body: { name: "Meera Patil", email: "meera@example.com", password: "4821" } });
+        for (let round = 0; round < 2; round++) {
+            for (let i = 0; i < PIN_MAX_TRIES - 1; i++) {
+                await expect(auth.api.signInEmail({ body: { email: "meera@example.com", password: "0000" } })).rejects.toThrow();
+            }
+            const ok = await auth.api.signInEmail({ body: { email: "meera@example.com", password: "4821" } });
+            expect(ok.user.email).toBe("meera@example.com");
+        }
+        await close();
+    });
+
+    it("lifts the lock when the PIN is reset", async () => {
+        const { auth, sent, close } = await setup();
+        await auth.api.signUpEmail({ body: { name: "Meera Patil", email: "meera@example.com", password: "4821" } });
+        for (let i = 0; i < PIN_MAX_TRIES; i++) {
+            await expect(auth.api.signInEmail({ body: { email: "meera@example.com", password: "0000" } })).rejects.toThrow();
+        }
+        sent.length = 0;
+        await auth.api.requestPasswordReset({ body: { email: "meera@example.com", redirectTo: "/reset-password" } });
+        const token = linkIn(sent[0]).pathname.split("/").pop()!;
+        await auth.api.resetPassword({ body: { newPassword: "5930", token } });
+        const ok = await auth.api.signInEmail({ body: { email: "meera@example.com", password: "5930" } });
+        expect(ok.user.email).toBe("meera@example.com");
+        await close();
+    });
+
+    it("never locks the shared demo accounts", async () => {
+        const { auth, close } = await setup();
+        for (let i = 0; i < PIN_MAX_TRIES + 1; i++) {
+            await expect(auth.api.signInEmail({ body: { email: "chef@example.com", password: "0000" } })).rejects.toThrow();
+        }
+        const ok = await auth.api.signInEmail({ body: { email: "chef@example.com", password: DEMO_PASSWORD } });
+        expect(ok.user.id).toBe("u2");
+        await close();
+    });
+});
+
 describe("email check on sign-up", () => {
     it("sends a confirm-your-email link but still signs the person in", async () => {
         const { auth, sent, close } = await setup();
         const result = await auth.api.signUpEmail({
-            body: { name: "Asha Reddy", email: "asha@example.com", password: "tiffin-2026", role: "restaurant" },
+            body: { name: "Asha Reddy", email: "asha@example.com", password: "6042", role: "restaurant" },
         });
         expect(result.token).toBeTruthy();
         expect(result.user.emailVerified).toBe(false);
@@ -93,7 +164,7 @@ describe("email check on sign-up", () => {
 
         const token = linkIn(sent[0]).searchParams.get("token")!;
         await auth.api.verifyEmail({ query: { token } });
-        const signedIn = await auth.api.signInEmail({ body: { email: "asha@example.com", password: "tiffin-2026" } });
+        const signedIn = await auth.api.signInEmail({ body: { email: "asha@example.com", password: "6042" } });
         expect(signedIn.user.emailVerified).toBe(true);
         await close();
     });

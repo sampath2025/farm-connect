@@ -1,6 +1,6 @@
 import { demoAccountFor } from "@/lib/demo";
 
-/** One email the app sends: a password reset link or an email check link. */
+/** One email the app sends: a PIN reset link or an email check link. */
 export type Email = { to: string; subject: string; text: string };
 
 export type SendEmail = (email: Email) => Promise<void>;
@@ -49,15 +49,15 @@ export const sendEmail: SendEmail = async (email) => {
 
 export function resetPasswordEmail(name: string, url: string): Omit<Email, "to"> {
     return {
-        subject: "Reset your FarmConnect password",
+        subject: "Reset your FarmConnect PIN",
         text: [
             `Hi ${name},`,
             "",
-            "Someone asked to reset the password for your FarmConnect account. To choose a new one, open this link within the next hour:",
+            "Someone asked to reset the PIN for your FarmConnect account. To choose a new one, open this link within the next hour:",
             "",
             url,
             "",
-            "If it wasn't you, ignore this email and your password stays the same.",
+            "If it wasn't you, ignore this email and your PIN stays the same.",
             "",
             "FarmConnect",
         ].join("\n"),

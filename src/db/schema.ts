@@ -119,6 +119,17 @@ export const verifications = pgTable(
     (t) => [index("verification_identifier_idx").on(t.identifier)]
 );
 
+/**
+ * Wrong PIN tries per email. A 4-digit PIN has only 10,000 values, so five wrong tries lock that
+ * email's sign-in for 15 minutes. Kept by email, not user, so unknown emails behave the same.
+ */
+export const signInLockouts = pgTable("sign_in_lockout", {
+    email: text("email").primaryKey(),
+    failures: integer("failures").notNull().default(0),
+    lockedUntil: timestamp("locked_until", { withTimezone: true }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const deliveryZones = pgTable("delivery_zone", {
     id: id(),
     name: text("name").notNull(),

@@ -1,10 +1,12 @@
 import { betterAuth } from "better-auth";
-import { APIError } from "better-auth/api";
+import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import type { Database } from "@/db/client";
 import * as schema from "@/db/schema";
+import { isPin, PIN_LENGTH } from "@/lib/pin";
 import { SELF_SIGNUP_ROLES } from "@/lib/roles";
+import { assertNotLocked, clearWrongPins, recordWrongPin } from "./pin-lockout";
 import { resetPasswordEmail, sendEmail as defaultSendEmail, verifyEmailEmail, type SendEmail } from "./email";
 
 const DEV_SECRET = "farmconnect-local-development-secret-not-for-production";
@@ -50,7 +52,8 @@ export function createAuth(
         database: drizzleAdapter(db, { provider: "pg", schema, usePlural: true }),
         emailAndPassword: {
             enabled: true,
-            minPasswordLength: 8,
+            // People sign in with a 4-digit PIN; the hooks below require exactly 4 digits.
+            minPasswordLength: PIN_LENGTH,
             // Sign-in doesn't wait for the email check, so people can order while the email service is set up.
             requireEmailVerification: false,
             resetPasswordTokenExpiresIn: 60 * 60,
@@ -58,6 +61,10 @@ export function createAuth(
             revokeSessionsOnPasswordReset: true,
             sendResetPassword: async ({ user, url }) => {
                 await sendEmail({ to: user.email, ...resetPasswordEmail(user.name, url) });
+            },
+            // A new PIN lifts any lock from wrong guesses.
+            onPasswordReset: async ({ user }) => {
+                await clearWrongPins(db, user.email);
             },
         },
         emailVerification: {
@@ -67,6 +74,28 @@ export function createAuth(
             sendVerificationEmail: async ({ user, url }) => {
                 await sendEmail({ to: user.email, ...verifyEmailEmail(user.name, url) });
             },
+        },
+        hooks: {
+            before: createAuthMiddleware(async (ctx) => {
+                const body = (ctx.body ?? {}) as Record<string, unknown>;
+                if (ctx.path === "/sign-up/email" && !isPin(body.password)) {
+                    throw new APIError("BAD_REQUEST", { message: "Your PIN must be exactly 4 digits.", code: "PIN_FORMAT" });
+                }
+                if ((ctx.path === "/reset-password" || ctx.path === "/change-password") && !isPin(body.newPassword)) {
+                    throw new APIError("BAD_REQUEST", { message: "Your PIN must be exactly 4 digits.", code: "PIN_FORMAT" });
+                }
+                if (ctx.path === "/sign-in/email") await assertNotLocked(db, body.email);
+            }),
+            after: createAuthMiddleware(async (ctx) => {
+                if (ctx.path !== "/sign-in/email") return;
+                const email = (ctx.body as Record<string, unknown> | undefined)?.email;
+                const returned = ctx.context.returned;
+                if (isAPIError(returned)) {
+                    if (returned.statusCode === 401) await recordWrongPin(db, email);
+                } else {
+                    await clearWrongPins(db, email);
+                }
+            }),
         },
         rateLimit: {
             // Better Auth's default allows 3 sign-ins, then blocks until 10 quiet seconds pass. Someone
