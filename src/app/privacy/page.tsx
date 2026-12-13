@@ -20,7 +20,7 @@ export default function PrivacyPage() {
             <ul>
                 <li>
                     <strong>Account details:</strong> your name, email address, the type of account you chose (farmer, restaurant,
-                    home delivery or delivery partner) and, if you add it, your phone number. Your password is stored only as a
+                    home delivery or delivery partner) and, if you add it, your phone number. Your PIN is stored only as a
                     secure hash.
                 </li>
                 <li>

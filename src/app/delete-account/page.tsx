@@ -34,7 +34,7 @@ export default function DeleteAccountInfoPage() {
             <h2>What is deleted</h2>
             <ul>
                 <li>Your name, email address and phone number</li>
-                <li>Your password and every signed-in session</li>
+                <li>Your PIN and every signed-in session</li>
                 <li>Your saved addresses</li>
                 <li>Your farm or restaurant profile, and your listings</li>
                 <li>Order notes and delivery codes on your orders</li>

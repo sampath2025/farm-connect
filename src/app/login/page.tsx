@@ -1,15 +1,16 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Leaf } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AuthForm } from "@/components/auth-form";
+import { AuthPageShell } from "@/components/auth-page-shell";
 import { SignOutButton } from "@/components/sign-out-button";
 import { homeFor, ROLE_LABELS, safeNextPath, type Role } from "@/lib/roles";
 import { getCurrentUser } from "@/server/session";
 
 export const dynamic = "force-dynamic";
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; demo?: string }> }) {
-    const { next, demo } = await searchParams;
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; demo?: string; mode?: string }> }) {
+    const { next, demo, mode } = await searchParams;
     const nextPath = safeNextPath(next);
 
     // A signed-in visitor sees who they are and can continue, sign out, or switch to another account.
@@ -18,22 +19,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     const role = (user?.role ?? "customer") as Role;
 
     return (
-        <div className="relative min-h-dvh flex flex-col items-center justify-center overflow-hidden bg-background px-4 py-10">
-            <div
-                aria-hidden
-                className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(50rem_30rem_at_50%_-10%,color-mix(in_oklab,var(--secondary)_50%,transparent),transparent_70%)]"
-            />
-            <div className="mb-8 text-center">
-                <Link href="/" className="inline-flex items-center gap-2 text-xl font-semibold tracking-tight text-primary">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-                        <Leaf className="h-5 w-5" />
-                    </span>
-                    <span>FarmConnect</span>
-                </Link>
-                <h1 className="mt-6 text-2xl font-semibold tracking-tight">Welcome back</h1>
-                <p className="mt-1 text-muted-foreground">Sign in or create an account</p>
-            </div>
-
+        <AuthPageShell title="Welcome back" subtitle="Sign in or create an account">
             {user && (
                 <div className="mb-4 w-full max-w-md rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm">
                     <p>
@@ -51,7 +37,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
                 </div>
             )}
 
-            <AuthForm next={nextPath} demoRole={demo ?? null} />
+            <AuthForm next={nextPath} demoRole={demo ?? null} initialMode={mode === "create" ? "sign-up" : "sign-in"} />
 
             <div className="mt-8">
                 <Link href="/">
@@ -60,6 +46,6 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
                     </Button>
                 </Link>
             </div>
-        </div>
+        </AuthPageShell>
     );
 }

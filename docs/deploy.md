@@ -14,6 +14,8 @@ Farm Connect runs on **Vercel** (Next.js hosting) with a **Neon** Postgres datab
    | `NEXT_PUBLIC_DEMO_MODE` | `true` to load demo data and show the demo sign-in buttons | for a public demo |
    | `BETTER_AUTH_URL` | your custom domain, e.g. `https://farmconnect.in` | only with a custom domain |
    | `DATABASE_POOL_MAX` | connections per function (default 3 on Vercel) | no |
+   | `RESEND_API_KEY` | an API key from [Resend](https://resend.com) (free plan: 3,000 emails a month) | for PIN reset and email confirmation |
+   | `EMAIL_FROM` | e.g. `FarmConnect <hello@your-domain.com>`, on a domain you verified in Resend | with `RESEND_API_KEY` |
 
 4. **Deploy:** redeploy the project (or push a commit). Every pull request gets its own preview URL; merging to `main` deploys production.
 
@@ -35,4 +37,5 @@ Preview and production share one database unless you give Preview its own `DATAB
 ## Troubleshooting
 
 - **Build fails with "DATABASE_URL is not set":** the Neon database isn't connected to this project or environment. Connect it in Storage and redeploy.
+- **Reset emails never arrive:** check `RESEND_API_KEY` is set and `EMAIL_FROM` is on a domain verified in Resend. Resend's own `onboarding@resend.dev` sender only delivers to the Resend account's owner. The Vercel function logs show `[email] Resend refused …` with the status when Resend says no.
 - **Sign-in fails in production:** check that `AUTH_SECRET` is set for that environment. On a custom domain, set `BETTER_AUTH_URL` to it.

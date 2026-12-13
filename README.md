@@ -9,7 +9,7 @@ A farm-to-table marketplace that connects farmers with restaurants and household
 | Area | Route | What it does |
 | --- | --- | --- |
 | Landing | `/` | Product overview and calls to action |
-| Sign in | `/login` | Email and password sign-in and sign-up as a farmer, restaurant or home delivery customer |
+| Sign in | `/login`, `/forgot-password`, `/reset-password` | One-tap demo accounts on top; below them, real sign-in and sign-up with an email and a 4-digit PIN as a farmer, restaurant or home delivery customer. Five wrong PINs lock that email for 15 minutes; a forgotten PIN is reset by an emailed link, and new accounts get an email confirmation link |
 | Farmer | `/farmer` | Set up a farm, publish and edit listings, see orders and earnings |
 | Restaurant | `/restaurant`, `/restaurant/checkout`, `/restaurant/orders` | Bulk marketplace with minimum orders, checkout and order tracking |
 | Home delivery | `/shop`, `/shop/checkout`, `/shop/orders` | Household marketplace, delivery address and slot, zone delivery fee, order tracking and cancel |
@@ -71,7 +71,7 @@ Copy `.env.example` to `.env.local` for local settings. Never commit real secret
 
 ## Deploying
 
-The app deploys to Vercel with a Neon Postgres database, both on free plans. Setup takes about ten minutes; see [docs/deploy.md](docs/deploy.md). `GET /api/health` reports whether the deployed app can reach its database.
+The app deploys to Vercel with a Neon Postgres database, both on free plans. Setup takes about ten minutes; see [docs/deploy.md](docs/deploy.md). `GET /api/health` reports whether the deployed app can reach its database. PIN reset and email confirmation emails go out through [Resend](https://resend.com) once `RESEND_API_KEY` and `EMAIL_FROM` are set; see `.env.example`.
 
 The Android app for Google Play wraps the live site as a Trusted Web Activity; see [docs/android-play-store.md](docs/android-play-store.md).
 

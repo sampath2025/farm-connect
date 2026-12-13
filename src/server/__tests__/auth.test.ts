@@ -17,21 +17,21 @@ describe("sign-up and sign-in", () => {
     it("creates an account with the chosen role and hashes the password", async () => {
         const { db, auth, close } = await setup();
         const result = await auth.api.signUpEmail({
-            body: { name: "Meera Patil", email: "meera@example.com", password: "harvest-2026", role: "farmer" },
+            body: { name: "Meera Patil", email: "meera@example.com", password: "4821", role: "farmer" },
         });
         expect(result.user.role).toBe("farmer");
 
         const [account] = await db.select().from(accounts).where(eq(accounts.userId, result.user.id));
         expect(account.providerId).toBe("credential");
         expect(account.password).toBeTruthy();
-        expect(account.password).not.toContain("harvest-2026");
+        expect(account.password).not.toContain("4821");
         await close();
     });
 
     it("defaults to a home delivery customer when no role is given", async () => {
         const { db, auth, close } = await setup();
         const result = await auth.api.signUpEmail({
-            body: { name: "Kabir Rao", email: "kabir@example.com", password: "groceries-2026" },
+            body: { name: "Kabir Rao", email: "kabir@example.com", password: "7305" },
         });
         const [user] = await db.select().from(users).where(eq(users.id, result.user.id));
         expect(user.role).toBe("customer");
@@ -42,7 +42,7 @@ describe("sign-up and sign-in", () => {
         const { auth, close } = await setup();
         await expect(
             auth.api.signUpEmail({
-                body: { name: "Mallory", email: `mallory-${role}@example.com`, password: "letmein-2026", role },
+                body: { name: "Mallory", email: `mallory-${role}@example.com`, password: "9142", role },
             })
         ).rejects.toThrow(/role/);
         await close();
