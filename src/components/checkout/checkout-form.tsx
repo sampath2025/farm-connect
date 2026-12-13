@@ -8,6 +8,7 @@ import { Minus, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/contexts/cart-context";
+import { normalizeIndianMobile } from "@/lib/phone";
 import { deliveryFeeFor, formatPaise, SMALL_CART, smallCartFeeFor, type BuyerType } from "@/lib/pricing";
 import { placeOrderAction } from "@/server/actions/orders";
 import { AddressForm } from "./address-form";
@@ -21,13 +22,15 @@ interface CheckoutFormProps {
     ordersHref: string;
     /** Restaurants only: how much pay-later headroom is left and when it would be due. */
     credit?: { availablePaise: number; overdue: boolean; dueOn: string };
+    /** The number saved from an earlier order, shown ready to use. */
+    savedPhone?: string;
 }
 
 const slotFormat = new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 const dueFormat = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
 const timeFormat = new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
-export function CheckoutForm({ buyerType, addresses, slotsByZone, shopHref, ordersHref, credit }: CheckoutFormProps) {
+export function CheckoutForm({ buyerType, addresses, slotsByZone, shopHref, ordersHref, credit, savedPhone = "" }: CheckoutFormProps) {
     const router = useRouter();
     const { items, updateQuantity, removeFromCart, clearCart, subtotalPaise } = useCart();
     const household = buyerType === "household";
@@ -37,6 +40,8 @@ export function CheckoutForm({ buyerType, addresses, slotsByZone, shopHref, orde
     const [slotId, setSlotId] = useState("");
     const [notes, setNotes] = useState("");
     const [payLater, setPayLater] = useState(false);
+    const [phone, setPhone] = useState(savedPhone);
+    const phoneOk = normalizeIndianMobile(phone) !== null;
     const [addingAddress, setAddingAddress] = useState(addresses.length === 0);
     const [pending, startTransition] = useTransition();
 
@@ -59,7 +64,7 @@ export function CheckoutForm({ buyerType, addresses, slotsByZone, shopHref, orde
         );
     }
 
-    const canPlace = Boolean(address && usable(address) && (!household || slotId) && (!payLater || creditFits));
+    const canPlace = Boolean(address && usable(address) && phoneOk && (!household || slotId) && (!payLater || creditFits));
 
     function placeOrder() {
         startTransition(async () => {
@@ -69,6 +74,7 @@ export function CheckoutForm({ buyerType, addresses, slotsByZone, shopHref, orde
                 deliverySlotId: household ? slotId : undefined,
                 notes,
                 paymentMethod: payLater ? "credit" : "cash_on_delivery",
+                phone,
             });
             if (!result.ok) return void toast.error(result.error);
             clearCart();
@@ -154,6 +160,25 @@ export function CheckoutForm({ buyerType, addresses, slotsByZone, shopHref, orde
                             Add an address
                         </Button>
                     )}
+                    <label className="block space-y-1.5 border-t pt-3 text-sm">
+                        <span className="font-medium">Mobile number</span>
+                        <span className="flex items-center rounded-md border border-input bg-background focus-within:ring-2 focus-within:ring-ring">
+                            <span className="pl-3 text-muted-foreground">+91</span>
+                            <input
+                                className="h-10 w-full bg-transparent px-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none"
+                                type="tel"
+                                inputMode="tel"
+                                autoComplete="tel-national"
+                                placeholder="98480 12345"
+                                value={phone}
+                                onChange={(e) => setPhone(e.target.value)}
+                                aria-invalid={phone !== "" && !phoneOk}
+                            />
+                        </span>
+                        <span className="block text-xs text-muted-foreground">
+                            For the delivery partner. If you ever forget your email or PIN, this number finds your account.
+                        </span>
+                    </label>
                 </section>
 
                 {household && address?.zone && (
@@ -255,6 +280,7 @@ export function CheckoutForm({ buyerType, addresses, slotsByZone, shopHref, orde
                 <Button className="w-full" disabled={!canPlace || pending} onClick={placeOrder}>
                     {pending ? "Placing order…" : "Place order"}
                 </Button>
+                {!phoneOk && <p className="text-xs text-muted-foreground">Add your 10-digit mobile number to continue.</p>}
                 {household && address?.zone && !slotId && <p className="text-xs text-muted-foreground">Pick a delivery slot to continue.</p>}
             </aside>
         </div>

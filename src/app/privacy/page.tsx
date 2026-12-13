@@ -20,8 +20,13 @@ export default function PrivacyPage() {
             <ul>
                 <li>
                     <strong>Account details:</strong> your name, email address, the type of account you chose (farmer, restaurant,
-                    home delivery or delivery partner) and, if you add it, your phone number. Your PIN is stored only as a
+                    home delivery or delivery partner) and the mobile number you give at checkout. Your PIN is stored only as a
                     secure hash.
+                </li>
+                <li>
+                    <strong>Your mobile number:</strong> the delivery partner uses it to reach you about a delivery. If you forget
+                    your email or PIN, typing it on the sign-in page emails a reset link to the email already on your account. We
+                    don&apos;t send texts, and we never show your number to other buyers.
                 </li>
                 <li>
                     <strong>Addresses:</strong> the delivery addresses you save, with their PIN codes, so we can tell which delivery

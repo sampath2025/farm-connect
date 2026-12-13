@@ -188,7 +188,7 @@ export function AuthForm({
                         <PinInput id="pin" label="4-digit PIN" value={pin} onChange={setPin} autoComplete="current-password" />
                         <div className="-mt-2 text-right text-sm">
                             <Link href="/forgot-password" className="text-primary underline-offset-4 hover:underline">
-                                Forgot PIN?
+                                Forgot PIN or email?
                             </Link>
                         </div>
                     </>
