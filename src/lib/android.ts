@@ -10,7 +10,9 @@ export const ANDROID_PACKAGE_NAME = "io.github.sampath2025.farmconnect";
  * Add Google's app signing key here once the app exists in Play Console, so the app opens without a
  * browser bar. ANDROID_SHA256_FINGERPRINTS can add more without a code change.
  */
-export const ANDROID_SHA256_FINGERPRINTS: readonly string[] = [];
+export const ANDROID_SHA256_FINGERPRINTS: readonly string[] = [
+    "43:2F:A2:59:CE:01:7A:1E:B1:4E:3A:7B:21:A4:14:4C:F5:E4:06:57:EC:D4:6F:6D:56:16:9E:18:CD:BD:20:AE",
+];
 
 /** The Digital Asset Links statements served at /.well-known/assetlinks.json. */
 export function assetLinks(env: Record<string, string | undefined> = process.env) {

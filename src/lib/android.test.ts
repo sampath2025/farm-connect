@@ -1,14 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { ANDROID_PACKAGE_NAME, assetLinks } from "./android";
+import { ANDROID_PACKAGE_NAME, ANDROID_SHA256_FINGERPRINTS, assetLinks } from "./android";
 
 describe("Digital Asset Links", () => {
-    it("is empty until a signing key fingerprint is known", () => {
-        expect(assetLinks({})).toEqual([]);
+    it("links the Play Store package to the Play signing key fingerprint", () => {
+        const [statement] = assetLinks({});
+        expect(statement.target).toEqual({
+            namespace: "android_app",
+            package_name: ANDROID_PACKAGE_NAME,
+            sha256_cert_fingerprints: [...ANDROID_SHA256_FINGERPRINTS],
+        });
+        expect(statement.relation).toEqual(["delegate_permission/common.handle_all_urls"]);
     });
 
     it("links the Play Store package to the fingerprints, cleaned up and without repeats", () => {
-        const [statement] = assetLinks({ ANDROID_SHA256_FINGERPRINTS: " ab:cd , AB:CD,ef:01 " });
-        expect(statement.target).toEqual({ namespace: "android_app", package_name: ANDROID_PACKAGE_NAME, sha256_cert_fingerprints: ["AB:CD", "EF:01"] });
+        const [statement] = assetLinks({ ANDROID_SHA256_FINGERPRINTS: ` ${ANDROID_SHA256_FINGERPRINTS[0].toLowerCase()}, ab:cd , AB:CD,ef:01 ` });
+        expect(statement.target).toEqual({
+            namespace: "android_app",
+            package_name: ANDROID_PACKAGE_NAME,
+            sha256_cert_fingerprints: [...ANDROID_SHA256_FINGERPRINTS, "AB:CD", "EF:01"],
+        });
         expect(statement.relation).toEqual(["delegate_permission/common.handle_all_urls"]);
     });
 
