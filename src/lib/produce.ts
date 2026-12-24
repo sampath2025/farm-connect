@@ -9,7 +9,7 @@ const BY_NAME: [RegExp, string][] = [
     [/cabbage|spinach|fenugreek/i, "🥬"],
     [/cauliflower/i, "🥦"],
     [/gourd/i, "🥒"],
-    [/okra|bean/i, "🫛"],
+    [/bean/i, "🫛"],
     [/mango/i, "🥭"],
     [/banana/i, "🍌"],
     [/papaya|guava|custard/i, "🍈"],

@@ -112,7 +112,7 @@ export async function Marketplace({ buyerType, title, subtitle, shopHref, search
                     <h2 id="boxes" className="text-lg font-semibold">
                         Ready-made boxes
                     </h2>
-                    <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:px-0 xl:grid-cols-3">
+                    <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:px-0 xl:grid-cols-3">
                         {bundles.map((bundle) => (
                             <BundleCard key={bundle.id} bundle={bundle} />
                         ))}

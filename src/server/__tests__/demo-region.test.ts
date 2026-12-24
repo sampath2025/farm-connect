@@ -2,7 +2,7 @@ import { eq, inArray } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { DbHandle } from "@/db/client";
 import { addresses, deliverySlots, deliveryZones, farms, listings, products, users } from "@/db/schema";
-import { BROKEN_CHILLIES_IMAGE, seed } from "@/db/seed";
+import { BROKEN_IMAGES, seed } from "@/db/seed";
 import { MOCK_PRODUCTS } from "@/lib/mock-data";
 import { freshDatabase } from "./helpers";
 
@@ -70,12 +70,14 @@ describe("moving the live demo to Nizamabad", () => {
         expect(await handle.db.select().from(deliveryZones)).toHaveLength(2);
     });
 
-    it("swaps the broken green chillies photo, but not one a visitor chose", async () => {
-        await handle.db.update(products).set({ imageUrl: BROKEN_CHILLIES_IMAGE }).where(eq(products.id, "p6"));
+    it("swaps photos that stopped loading, but not one a visitor chose", async () => {
+        for (const [id, broken] of Object.entries(BROKEN_IMAGES)) await handle.db.update(products).set({ imageUrl: broken }).where(eq(products.id, id));
         await seed(handle.db);
-        const [chillies] = await handle.db.select().from(products).where(eq(products.id, "p6"));
-        expect(chillies.imageUrl).toBe(MOCK_PRODUCTS.find((p) => p.id === "p6")?.imageUrl);
-        expect(chillies.imageUrl).not.toBe(BROKEN_CHILLIES_IMAGE);
+        for (const [id, broken] of Object.entries(BROKEN_IMAGES)) {
+            const [product] = await handle.db.select().from(products).where(eq(products.id, id));
+            expect(product.imageUrl).toBe(MOCK_PRODUCTS.find((p) => p.id === id)?.imageUrl ?? null);
+            expect(product.imageUrl).not.toBe(broken);
+        }
 
         await handle.db.update(products).set({ imageUrl: "https://images.unsplash.com/photo-mine" }).where(eq(products.id, "p6"));
         await seed(handle.db);

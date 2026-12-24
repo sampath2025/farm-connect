@@ -49,7 +49,7 @@ export default async function DeliveryRunPage({ searchParams }: { searchParams: 
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                     <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
-                    <p className="text-muted-foreground">Collect from the farms first, then drop off by delivery window.</p>
+                    <p className="mt-1 text-sm text-muted-foreground sm:text-base">Collect from the farms first, then drop off by delivery window.</p>
                 </div>
                 <RunBulkActions deliveryDate={date} pending={counts.pending} confirmed={counts.confirmed} />
             </div>

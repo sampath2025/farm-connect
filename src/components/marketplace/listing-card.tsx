@@ -50,6 +50,7 @@ export function ListingCard({ listing, readyFrom }: ListingCardProps) {
                     <span className="mt-2 block">
                         <span className="text-lg font-bold tabular-nums">{formatPaise(listing.pricePaise)}</span>
                         <span className="text-xs text-muted-foreground"> / {unit}</span>
+                        {listing.packSizeKg && <span className="block text-xs text-muted-foreground">{formatPaise(pricePerKgPaise(listing.pricePaise, listing.packSizeKg))} per kg</span>}
                     </span>
                 </span>
             </button>

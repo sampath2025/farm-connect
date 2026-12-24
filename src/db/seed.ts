@@ -206,7 +206,12 @@ const OLD_ADDRESS_LINES: Record<string, string> = {
 };
 const OLD_FARM_NAMES: Record<string, string> = { "f-u1": "Kisan Mandi Farms", "f-u4": "Organic Harvest India" };
 const OLD_RESTAURANT_NAMES: Record<string, string> = { "r-u2": "Spice Route Bistro", "r-u5": "Curry House 42", "r-u6": "Tandoori Nights" };
-export const BROKEN_CHILLIES_IMAGE = "https://images.unsplash.com/photo-1588879460169-e8e0876f319c?w=800&q=80";
+/** Photos that stopped loading, by product. Produce with no working photo shows a drawn tile. */
+export const BROKEN_IMAGES: Record<string, string> = {
+    p4: "https://images.unsplash.com/photo-1588879460618-925d83267148?w=800&q=80",
+    p5: "https://images.unsplash.com/photo-1425543103986-226d3d8b4698?w=800&q=80",
+    p6: "https://images.unsplash.com/photo-1588879460169-e8e0876f319c?w=800&q=80",
+};
 
 const OLD_PRODUCT_NAMES: Record<string, string> = {
     p1: "Alphonso Mangoes",
@@ -285,9 +290,9 @@ export async function moveDemoToNizamabad(db: Database, now = new Date()) {
     // Nizamabad turmeric, the district's best-known crop, which the Maharashtra demo didn't have.
     await db.insert(listings).values(demoListingRows(now).filter((l) => l.id === "l12")).onConflictDoNothing();
 
-    // The first green chillies photo stopped loading. Swap it only where it's still the broken one.
-    const chillies = catalogueProducts().find((p) => p.id === "p6");
-    if (chillies) {
-        await db.update(products).set({ imageUrl: chillies.imageUrl }).where(and(eq(products.id, "p6"), eq(products.imageUrl, BROKEN_CHILLIES_IMAGE)));
+    // Swap a photo only where it's still the broken one.
+    for (const [id, broken] of Object.entries(BROKEN_IMAGES)) {
+        const imageUrl = productRows.find((p) => p.id === id)?.imageUrl ?? null;
+        await db.update(products).set({ imageUrl }).where(and(eq(products.id, id), eq(products.imageUrl, broken)));
     }
 }

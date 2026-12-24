@@ -1,4 +1,5 @@
 import { Sprout } from "lucide-react";
+import { formatQuantity } from "@/lib/delivery-run";
 import { formatPaise } from "@/lib/pricing";
 import type { getHarvestList } from "@/server/orders";
 
@@ -32,7 +33,7 @@ export function HarvestList({ rows, dayLabel, cutoff, closed }: { rows: HarvestR
                                         {row.orders} {row.orders === 1 ? "order" : "orders"}
                                     </span>
                                 </span>
-                                <span className="font-semibold tabular-nums">{row.quantity}</span>
+                                <span className="font-semibold tabular-nums">{formatQuantity(row.quantity, row.unit)}</span>
                             </li>
                         ))}
                     </ul>

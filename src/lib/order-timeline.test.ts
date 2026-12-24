@@ -95,6 +95,8 @@ describe("buildTimeline", () => {
         const timeline = buildTimeline(home({ buyerType: "restaurant", deliverySlot: null, deliveryDate: "2026-12-03" }), NOW);
         expect(timeline.headline).toBe("Arriving tomorrow morning");
         expect(timeline.late).toBe(false);
+        const today = buildTimeline(home({ buyerType: "restaurant", deliverySlot: null, deliveryDate: "2026-12-02" }), NOW);
+        expect(today.headline).toBe("Arriving this morning");
     });
 
     it("fills in the placed time for orders from before the timeline existed", () => {
