@@ -17,7 +17,7 @@ type TrackedOrder = NonNullable<Awaited<ReturnType<typeof getOrderForBuyer>>>;
 
 function paymentLine(order: TrackedOrder) {
     if (order.paymentMethod === "credit") {
-        return order.paymentStatus === "paid" ? "Paid on pay later" : `Pay later${order.paymentDueOn ? `, due ${dayWord(order.paymentDueOn, new Date())}` : ""}`;
+        return order.paymentStatus === "paid" ? "Paid" : `To pay${order.paymentDueOn ? `, due ${dayWord(order.paymentDueOn, new Date())}` : ""}`;
     }
     if (order.paymentStatus === "paid") return "Paid";
     return `Pay ${formatPaise(order.totalPaise)} cash on delivery`;

@@ -21,7 +21,7 @@ src/db             Drizzle schema, client (Postgres or PGlite) and seed
 | `/` | everyone | Static landing page. Role cards link to `/login?demo=<role>`. |
 | `/login` | everyone | Sign in and sign up. In demo mode the role buttons fill in a demo account. |
 | `/farmer` | farmer | Listings, orders to pack, payouts. |
-| `/restaurant`, `/restaurant/rice`, `/restaurant/orders` | restaurant | Bulk marketplace, rice bags straight from farms, order history and pay-later credit. |
+| `/restaurant`, `/restaurant/rice`, `/restaurant/orders` | restaurant | Bulk marketplace, rice bags straight from farms, order history, and any earlier orders still to pay (pay later was retired in Dec 2026). |
 | `/shop`, `/shop/rice`, `/shop/orders` | customer | Home delivery, bundles, rice bags, orders. |
 | `/shop/orders/[id]`, `/restaurant/orders/[id]` | the buyer | One order's tracking page: its timeline, when it arrives, the delivery code and the items by farm. |
 | `/broker` | delivery partner | Open orders, farmer payouts and pay-later collections. |

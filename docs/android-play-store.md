@@ -104,3 +104,7 @@ Until this is done the app still works, but shows a small URL bar at the top.
    stay opted in for 14 days in a row before Play allows a production release.
 3. **Store listing, privacy policy and app content forms:** everything to paste and upload is in
    [android/store/README.md](../android/store/README.md).
+
+## When Play rejects an update
+
+Follow [docs/play-rejections.md](play-rejections.md): the causes seen so far, the fix and resubmit steps, an appeal template, the automatic upload setup and a log of every rejection.

@@ -17,7 +17,6 @@ import {
 import { SiteHeader } from "@/components/landing/site-header";
 import { CUTOFF_HOUR_IST } from "@/lib/delivery-date";
 import { formatPaise, MARGIN_RATE, pricePerKgPaise, unitPricePaise } from "@/lib/pricing";
-import { CREDIT_TERM_DAYS } from "@/server/credit";
 
 const MARGIN_PERCENT = Math.round(MARGIN_RATE.household * 100);
 const CUTOFF_LABEL = `${CUTOFF_HOUR_IST > 12 ? CUTOFF_HOUR_IST - 12 : CUTOFF_HOUR_IST} PM`;
@@ -65,7 +64,7 @@ const ROLES = [
         icon: Store,
         name: "Restaurants",
         pitch: "Source fresh produce in bulk without the market yard run.",
-        points: [`Pay later, settled within ${CREDIT_TERM_DAYS} days`, "Kitchen staples box in one tap", "Order again from any past order"],
+        points: ["Bulk orders on the next morning's route", "Kitchen staples box in one tap", "Order again from any past order"],
     },
     {
         id: "customer",
@@ -81,7 +80,7 @@ const ROLES = [
         icon: Truck,
         name: "Delivery partners",
         pitch: "Run pickups and drops from one clear board.",
-        points: ["Confirm, dispatch and deliver orders", "Collect pay-later payments", "Pay farmers once orders land"],
+        points: ["Confirm, dispatch and deliver orders", "Collect cash or UPI at the door", "Pay farmers once orders land"],
     },
 ] as const;
 
@@ -91,7 +90,7 @@ const FEATURES = [
     { icon: CalendarClock, title: "Delivery slots", body: `Order by ${CUTOFF_LABEL} for next morning, or pick an evening slot.` },
     { icon: BadgeIndianRupee, title: "Honest pricing", body: `The farmer's price plus ${MARGIN_PERCENT}%, with delivery and any small-cart fee itemised.` },
     { icon: RefreshCw, title: "Order again", body: "Refill the cart from any delivered order in one tap." },
-    { icon: HandCoins, title: "Pay later for kitchens", body: `Restaurants get a credit line and ${CREDIT_TERM_DAYS} days to settle.` },
+    { icon: HandCoins, title: "Pay on delivery", body: "Pay by cash or UPI when the order arrives, with every charge on the bill." },
 ];
 
 export default function Home() {
@@ -135,7 +134,7 @@ export default function Home() {
                                 </Link>
                             </div>
                             <ul className="mt-10 grid gap-3 text-sm text-muted-foreground sm:grid-cols-3 sm:gap-4">
-                                {[`Order by ${CUTOFF_LABEL}`, `${MARGIN_PERCENT}% margin, shown`, `${CREDIT_TERM_DAYS}-day pay later`].map((item) => (
+                                {[`Order by ${CUTOFF_LABEL}`, `${MARGIN_PERCENT}% margin, shown`, "Pay on delivery"].map((item) => (
                                     <li key={item} className="flex items-center gap-2">
                                         <Check className="h-4 w-4 shrink-0 text-primary" />
                                         {item}

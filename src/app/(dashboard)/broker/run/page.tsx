@@ -175,7 +175,7 @@ export default async function DeliveryRunPage({ searchParams }: { searchParams: 
                                         const delivered = order.status === "delivered";
                                         const payment =
                                             order.paymentMethod === "credit"
-                                                ? "Pay later, nothing to collect"
+                                                ? "Paid separately, nothing to collect"
                                                 : order.paymentMethod === "online" || order.paymentStatus === "paid"
                                                   ? "Paid"
                                                   : `Collect ${formatPaise(order.totalPaise)} cash`;

@@ -18,7 +18,6 @@ interface CheckoutInput {
     deliveryAddressId: string;
     deliverySlotId?: string;
     notes?: string;
-    paymentMethod?: "cash_on_delivery" | "credit";
     /** The buyer's mobile number, for the delivery partner and to find the account if they forget their email. */
     phone?: string;
 }
@@ -37,8 +36,8 @@ export async function placeOrderAction(input: CheckoutInput) {
             deliveryAddressId: input.deliveryAddressId,
             deliverySlotId: isRestaurant ? undefined : input.deliverySlotId,
             notes: input.notes || undefined,
-            // Only restaurants get pay later; everyone else pays on delivery whatever the browser sent.
-            paymentMethod: isRestaurant && input.paymentMethod === "credit" ? "credit" : "cash_on_delivery",
+            // Every order is paid on delivery, whatever the browser sent.
+            paymentMethod: "cash_on_delivery",
             items: input.items,
         });
         // The shared demo accounts never keep a number, so one visitor's number isn't shown to the next.
