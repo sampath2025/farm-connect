@@ -37,7 +37,7 @@ export const PRODUCE_PHOTOS: Record<string, string> = {
     p36: unsplash("1536511132770-e5058c7e8c46"), // guava, Amirul Islam
     p37: unsplash("1708982553355-794739c6693e"), // watermelon, Crina-Miriam Cretu
     p38: unsplash("1785626381359-2a56d75d21ba"), // green lemons, Bishwajit Ghose
-    p39: pexels(28110938), // split dal
+    p39: unsplash("1612869538502-b5baa439abd7"), // arhar dal (split red gram), Chandan Chaurasia
     p40: unsplash("1788629531508-c0d971473c37"), // green gram, Zoshua Colah
     p41: unsplash("1651667343153-6dc318e27e41"), // maize, Marek Studzinski
     p42: pexels(13867829), // jowar in an Indian field, Nitesh Yadav
@@ -45,5 +45,12 @@ export const PRODUCE_PHOTOS: Record<string, string> = {
     p44: unsplash("1619566636858-adf3ef46400b"), // mixed fruit, Jonas Kakaroto
 };
 
-/** The one rice photo that all three kinds of rice bag used to share. */
-export const OLD_RICE_BAG_PHOTO = PRODUCE_PHOTOS.p3;
+/** Photos the app used before, by product. The deploy step swaps these, and leaves any other photo alone. */
+export const REPLACED_PHOTOS: Record<string, string> = {
+    // All three kinds of rice bag used to share the loose rice photo.
+    p9: PRODUCE_PHOTOS.p3,
+    p10: PRODUCE_PHOTOS.p3,
+    p11: PRODUCE_PHOTOS.p3,
+    // Looked more like brown lentils than red gram.
+    p39: pexels(28110938),
+};

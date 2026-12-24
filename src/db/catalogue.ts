@@ -2,7 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import type { Database } from "./client";
 import { deliveryZones, products } from "./schema";
 import { MOCK_PRODUCTS } from "@/lib/mock-data";
-import { OLD_RICE_BAG_PHOTO, PRODUCE_PHOTOS } from "@/lib/photos";
+import { PRODUCE_PHOTOS, REPLACED_PHOTOS } from "@/lib/photos";
 
 type NewProduct = typeof products.$inferInsert;
 
@@ -90,8 +90,8 @@ export async function seedCatalogue(db: Database) {
     for (const { id, imageUrl } of rows) {
         await db.update(products).set({ imageUrl }).where(and(eq(products.id, id!), isNull(products.imageUrl)));
     }
-    // Each kind of rice bag gets its own photo, unless someone has already chosen another.
-    for (const { id, imageUrl } of rows.filter((p) => p.unit === "bag")) {
-        await db.update(products).set({ imageUrl }).where(and(eq(products.id, id!), eq(products.imageUrl, OLD_RICE_BAG_PHOTO)));
+    // Swap a photo we've since replaced, unless someone has already chosen another.
+    for (const [id, old] of Object.entries(REPLACED_PHOTOS)) {
+        await db.update(products).set({ imageUrl: PRODUCE_PHOTOS[id] }).where(and(eq(products.id, id), eq(products.imageUrl, old)));
     }
 }

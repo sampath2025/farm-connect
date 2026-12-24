@@ -4,7 +4,7 @@ import nextConfig from "../../../next.config";
 import { catalogueProducts, seedCatalogue } from "@/db/catalogue";
 import { openDatabase, type DbHandle } from "@/db/client";
 import { products } from "@/db/schema";
-import { OLD_RICE_BAG_PHOTO, PRODUCE_PHOTOS } from "@/lib/photos";
+import { PRODUCE_PHOTOS, REPLACED_PHOTOS } from "@/lib/photos";
 
 describe("produce photos", () => {
     let handle: DbHandle;
@@ -35,15 +35,15 @@ describe("produce photos", () => {
         expect(await photoOf("p20")).toBe(PRODUCE_PHOTOS.p20);
     });
 
-    it("replaces the shared rice photo on rice bags, but not a photo someone chose", async () => {
+    it("swaps photos we've replaced, but not a photo someone chose", async () => {
         const mine = "https://images.unsplash.com/photo-mine";
-        await handle.db.update(products).set({ imageUrl: OLD_RICE_BAG_PHOTO }).where(inArray(products.id, ["p9", "p10"]));
+        for (const [id, old] of Object.entries(REPLACED_PHOTOS)) await handle.db.update(products).set({ imageUrl: old }).where(eq(products.id, id));
         await handle.db.update(products).set({ imageUrl: mine }).where(inArray(products.id, ["p11", "p21"]));
         await seedCatalogue(handle.db);
-        expect(await photoOf("p9")).toBe(PRODUCE_PHOTOS.p9);
-        expect(await photoOf("p10")).toBe(PRODUCE_PHOTOS.p10);
+        for (const id of ["p9", "p10", "p39"]) expect(await photoOf(id)).toBe(PRODUCE_PHOTOS[id]);
         expect(await photoOf("p11")).toBe(mine);
         expect(await photoOf("p21")).toBe(mine);
-        expect(await photoOf("p3")).toBe(OLD_RICE_BAG_PHOTO);
+        // Loose rice keeps the photo that the bags used to borrow.
+        expect(await photoOf("p3")).toBe(PRODUCE_PHOTOS.p3);
     });
 });
