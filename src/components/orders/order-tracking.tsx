@@ -74,7 +74,7 @@ export function OrderTracking({ order, ordersHref, shopHref, justPlaced = false 
                             </div>
                         </div>
                         <span
-                            className="self-start rounded-xl border border-primary/20 bg-primary/5 px-4 py-2 font-mono text-3xl font-bold tracking-[0.35em] text-primary tabular-nums sm:self-auto"
+                            className="self-start rounded-xl border border-primary/20 bg-primary/5 py-2 pl-4 pr-[calc(1rem-0.35em)] font-mono text-3xl font-bold tracking-[0.35em] text-primary tabular-nums sm:self-auto"
                             aria-label={`Delivery code ${order.deliveryCode.split("").join(" ")}`}
                         >
                             {order.deliveryCode}

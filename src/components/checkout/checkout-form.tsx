@@ -41,7 +41,11 @@ const cardClass = "rounded-2xl border bg-card p-4 sm:p-5";
 
 export function CheckoutForm({ buyerType, addresses, slotsByZone, areas, shopHref, ordersHref, savedPhone = "", routeDate, sample = false, open = true }: CheckoutFormProps) {
     const router = useRouter();
-    const { items, updateQuantity, removeFromCart, clearCart, refreshCart, subtotalPaise } = useCart();
+    const cart = useCart();
+    const { updateQuantity, removeFromCart, clearCart, refreshCart } = cart;
+    // Once an order is in, the basket empties. The page keeps showing what was ordered until the next one opens.
+    const [placed, setPlaced] = useState<Pick<typeof cart, "items" | "subtotalPaise"> | null>(null);
+    const { items, subtotalPaise } = placed ?? cart;
     const household = buyerType === "household";
 
     const [addressId, setAddressId] = useState(() => addresses.find((a) => a.zone)?.id ?? "");
@@ -51,7 +55,6 @@ export function CheckoutForm({ buyerType, addresses, slotsByZone, areas, shopHre
     const [phoneTouched, setPhoneTouched] = useState(false);
     const [addingAddress, setAddingAddress] = useState(false);
     const [changes, setChanges] = useState<string[]>([]);
-    const [placed, setPlaced] = useState(false);
     const [pending, startTransition] = useTransition();
 
     // A basket can be days old. Bring its prices and stock up to date before showing a total.
@@ -81,8 +84,7 @@ export function CheckoutForm({ buyerType, addresses, slotsByZone, areas, shopHre
     const tooEarly = deliveryDate ? items.filter((item) => item.availableFrom && item.availableFrom > deliveryDate) : [];
     const showAddressForm = !sample && (addingAddress || addresses.length === 0);
 
-    // Leaving for the order page: keep the button in place instead of flashing "Your basket is empty".
-    if (items.length === 0 && !placed) {
+    if (items.length === 0) {
         return (
             <div className="rounded-2xl border bg-card px-6 py-14 text-center">
                 <p className="text-4xl" aria-hidden>
@@ -126,7 +128,7 @@ export function CheckoutForm({ buyerType, addresses, slotsByZone, areas, shopHre
                 router.refresh();
                 return;
             }
-            setPlaced(true);
+            setPlaced({ items, subtotalPaise });
             clearCart();
             // Straight to the new order's tracking page, where the delivery code is.
             router.replace(`${ordersHref}/${result.data.orderId}?new=1`);
@@ -319,7 +321,7 @@ export function CheckoutForm({ buyerType, addresses, slotsByZone, areas, shopHre
 
                 {/* On phones the button stays in reach above the tab bar while the page scrolls. */}
                 <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t bg-card/95 px-4 py-3 backdrop-blur-xl md:bottom-0 lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:pt-1">
-                    <Button className="h-12 w-full text-base" disabled={missing !== null || pending || placed} onClick={placeOrder}>
+                    <Button className="h-12 w-full text-base" disabled={missing !== null || pending || placed !== null} onClick={placeOrder}>
                         {pending || placed ? "Placing your order…" : `Place order · ${formatPaise(totalPaise)}`}
                     </Button>
                     {missing && !placed && (

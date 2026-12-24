@@ -48,7 +48,7 @@ export function OrderTimeline({ timeline, now = new Date() }: { timeline: Timeli
                                 <p className={`font-semibold ${reached ? "" : "text-muted-foreground"}`}>{step.label}</p>
                                 {step.at && <time dateTime={step.at.toISOString()} className="text-sm tabular-nums text-muted-foreground">{when(step.at, now)}</time>}
                             </div>
-                            <p className={`mt-0.5 text-sm ${reached ? "text-muted-foreground" : "text-muted-foreground/70"}`}>{step.detail}</p>
+                            <p className="mt-0.5 text-sm text-muted-foreground">{step.detail}</p>
                         </div>
                     </li>
                 );

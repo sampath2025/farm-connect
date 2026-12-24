@@ -2,18 +2,7 @@ import { randomInt } from "node:crypto";
 import { and, asc, desc, eq, getTableColumns, gte, inArray, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/db/client";
-import {
-    addresses,
-    deliveries,
-    deliverySlots,
-    deliveryZones,
-    farms,
-    listings,
-    orderEvents,
-    orderItems,
-    orders,
-    restaurants,
-} from "@/db/schema";
+import { addresses, deliveries, deliverySlots, deliveryZones, farms, listings, orderEvents, orderItems, orders, products, restaurants } from "@/db/schema";
 import { describeDeliveryDate, istDate, nextRouteDate } from "@/lib/delivery-date";
 import { formatPaise, priceOrder, unitPricePaise } from "@/lib/pricing";
 import { DomainError } from "./errors";
@@ -256,6 +245,7 @@ export async function getHarvestList(db: Database, farmerId: string, deliveryDat
         .select({
             listingId: listings.id,
             title: listings.title,
+            unit: products.unit,
             quantity: sql<number>`sum(${orderItems.quantity})::int`,
             orders: sql<number>`count(distinct ${orders.id})::int`,
             earningsPaise: sql<number>`sum(${orderItems.quantity} * ${orderItems.basePricePaise})::int`,
@@ -263,6 +253,7 @@ export async function getHarvestList(db: Database, farmerId: string, deliveryDat
         .from(orderItems)
         .innerJoin(orders, eq(orderItems.orderId, orders.id))
         .innerJoin(listings, eq(orderItems.listingId, listings.id))
+        .innerJoin(products, eq(listings.productId, products.id))
         .innerJoin(farms, eq(listings.farmId, farms.id))
         .where(
             and(
@@ -271,7 +262,7 @@ export async function getHarvestList(db: Database, farmerId: string, deliveryDat
                 inArray(orders.status, ["pending", "confirmed"])
             )
         )
-        .groupBy(listings.id, listings.title)
+        .groupBy(listings.id, listings.title, products.unit)
         .orderBy(listings.title);
 }
 

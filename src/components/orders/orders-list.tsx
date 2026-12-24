@@ -83,7 +83,7 @@ export function OrdersList({ orders, shopHref }: { orders: BuyerOrder[]; shopHre
                                         <span className="block text-xs text-muted-foreground">Read it out when your order arrives. Don&apos;t share it before then.</span>
                                     </p>
                                 </div>
-                                <span className="rounded-lg border border-primary/20 bg-card px-3 py-1.5 font-mono text-xl font-bold tracking-[0.3em] text-primary tabular-nums" aria-label={`Delivery code ${order.deliveryCode.split("").join(" ")}`}>
+                                <span className="rounded-lg border border-primary/20 bg-card py-1.5 pl-3 pr-[calc(0.75rem-0.3em)] font-mono text-xl font-bold tracking-[0.3em] text-primary tabular-nums" aria-label={`Delivery code ${order.deliveryCode.split("").join(" ")}`}>
                                     {order.deliveryCode}
                                 </span>
                             </div>

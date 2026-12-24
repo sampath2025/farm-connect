@@ -19,7 +19,7 @@ const line = (emoji: string, title: string, basePricePaise: number, unit: string
     const price = unitPricePaise(basePricePaise, "household");
     return { emoji, title, unit, quantity, price, total: price * quantity };
 };
-const EXAMPLE = [line("🧅", "Red onions", 4_000, "kg", 2), line("🫛", "Okra", 6_000, "kg", 1), line("🌾", "Telangana Sona rice, 10 kg", 62_000, "bag", 1)];
+const EXAMPLE = [line("🧅", "Red onions", 4_000, "kg", 2), line("🥔", "Potatoes", 3_500, "kg", 2), line("🌾", "Telangana Sona rice, 10 kg", 62_000, "bag", 1)];
 const EXAMPLE_TOTAL = EXAMPLE.reduce((sum, item) => sum + item.total, 0);
 const RICE_PER_KG = pricePerKgPaise(unitPricePaise(125_000, "household"), 25);
 
