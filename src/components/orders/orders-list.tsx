@@ -25,10 +25,14 @@ export function shortOrderId(id: string) {
 export function OrdersList({ orders, shopHref }: { orders: BuyerOrder[]; shopHref: string }) {
     if (orders.length === 0) {
         return (
-            <div className="rounded-xl border bg-card p-10 text-center space-y-4">
-                <p className="text-muted-foreground">No orders yet.</p>
-                <Button asChild>
-                    <Link href={shopHref}>Browse produce</Link>
+            <div className="rounded-2xl border bg-card px-6 py-14 text-center">
+                <p className="text-4xl" aria-hidden>
+                    📦
+                </p>
+                <p className="mt-4 text-lg font-semibold">No orders yet</p>
+                <p className="mt-1 text-sm text-muted-foreground">Your orders and their delivery codes will be here.</p>
+                <Button asChild className="mt-5">
+                    <Link href={shopHref}>See what&apos;s fresh</Link>
                 </Button>
             </div>
         );
@@ -45,7 +49,7 @@ export function OrdersList({ orders, shopHref }: { orders: BuyerOrder[]; shopHre
             {orders.map((order) => {
                 const timeline = timelines.get(order.id)!;
                 return (
-                    <article key={order.id} className="rounded-xl border bg-card">
+                    <article key={order.id} className="rounded-2xl border bg-card">
                         <header className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
                             <div>
                                 <div className="font-semibold">Order #{shortOrderId(order.id)}</div>
@@ -60,8 +64,8 @@ export function OrdersList({ orders, shopHref }: { orders: BuyerOrder[]; shopHre
                         >
                             <div className="flex items-center justify-between gap-3">
                                 <div className="min-w-0">
-                                    <p className={`text-sm font-semibold ${timeline.late ? "text-amber-700 dark:text-amber-300" : ""}`}>{timeline.headline}</p>
-                                    <p className="truncate text-xs text-muted-foreground">{timeline.live ? timeline.subline : "See the full journey"}</p>
+                                    <p className={`text-sm font-semibold ${timeline.late ? "text-amber-700" : ""}`}>{timeline.headline}</p>
+                                    <p className="truncate text-xs text-muted-foreground">{timeline.live ? timeline.subline : "See every step"}</p>
                                 </div>
                                 <span className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-primary">
                                     {timeline.live ? "Track" : "Details"}
@@ -102,7 +106,7 @@ export function OrdersList({ orders, shopHref }: { orders: BuyerOrder[]; shopHre
                                       ? `Arrives ${describeDeliveryDate(order.deliveryDate)} morning`
                                       : "Next bulk delivery route"}
                                 {order.deliveryFeePaise > 0 && ` · delivery ${formatPaise(order.deliveryFeePaise)}`}
-                                {order.smallCartFeePaise > 0 && ` · small cart fee ${formatPaise(order.smallCartFeePaise)}`}
+                                {order.smallCartFeePaise > 0 && ` · small basket fee ${formatPaise(order.smallCartFeePaise)}`}
                             </div>
                             <div className="flex items-center gap-3">
                                 <span className="font-bold tabular-nums">{formatPaise(order.totalPaise)}</span>

@@ -20,19 +20,19 @@ export function RunBulkActions({ deliveryDate, pending, confirmed }: { deliveryD
             }
             const { moved } = result.data;
             const plural = moved === 1 ? "order" : "orders";
-            toast.success(next === "confirmed" ? `Confirmed ${moved} ${plural}.` : `${moved} ${plural} on the road.`);
+            toast.success(next === "confirmed" ? `Confirmed ${moved} ${plural}.` : `${moved} ${plural} on the way.`);
         });
 
     return (
         <div className="flex flex-col gap-2 sm:flex-row">
             {pending > 0 && (
-                <Button variant="outline" className="h-11 rounded-full" disabled={busy} onClick={() => advance("confirmed")}>
+                <Button variant="outline" disabled={busy} onClick={() => advance("confirmed")}>
                     {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCheck className="h-4 w-4" />}
                     Confirm all {pending}
                 </Button>
             )}
             {confirmed > 0 && (
-                <Button className="h-11 rounded-full" disabled={busy} onClick={() => advance("out_for_delivery")}>
+                <Button disabled={busy} onClick={() => advance("out_for_delivery")}>
                     {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Truck className="h-4 w-4" />}
                     All picked up, start {confirmed} {confirmed === 1 ? "drop" : "drops"}
                 </Button>

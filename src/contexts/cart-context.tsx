@@ -2,6 +2,7 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 import { usePersistentState } from "@/hooks/use-persistent-state";
+import { formatPaise } from "@/lib/pricing";
 
 /** What the cart remembers about a listing. Prices here are for display; the server prices the order. */
 export interface CartListing {
@@ -12,6 +13,18 @@ export interface CartListing {
     pricePaise: number;
     minOrder: number;
     quantityAvailable: number;
+    /** The harvest day, YYYY-MM-DD. An order can't arrive before it. */
+    availableFrom?: string;
+}
+
+/** What the server says about a listing now; see refreshCartAction. */
+export interface CartRefresh {
+    listingId: string;
+    title: string;
+    pricePaise: number;
+    minOrder: number;
+    quantityAvailable: number;
+    availableFrom: string;
 }
 
 export interface CartItem extends CartListing {
@@ -24,6 +37,8 @@ interface CartContextType {
     removeFromCart: (listingId: string) => void;
     updateQuantity: (listingId: string, quantity: number) => void;
     clearCart: () => void;
+    /** Brings the basket up to date with what's for sale now, and returns plain sentences about what changed. */
+    refreshCart: (current: CartRefresh[]) => string[];
     totalItems: number;
     subtotalPaise: number;
 }
@@ -60,11 +75,30 @@ export function CartProvider({ storageKey, children }: { storageKey: string; chi
 
     const clearCart = () => setItems([]);
 
+    const refreshCart = (current: CartRefresh[]) => {
+        const byId = new Map(current.map((row) => [row.listingId, row]));
+        const changes: string[] = [];
+        const next = items.flatMap((item) => {
+            const now = byId.get(item.listingId);
+            if (!now || now.quantityAvailable < now.minOrder) {
+                changes.push(`${item.title} is no longer available, so it was taken out.`);
+                return [];
+            }
+            const updated = { ...item, ...now };
+            updated.quantity = clamp(item.quantity, updated);
+            if (updated.quantity < item.quantity) changes.push(`Only ${updated.quantity} ${item.unit} of ${now.title} left.`);
+            if (now.pricePaise !== item.pricePaise) changes.push(`${now.title} is now ${formatPaise(now.pricePaise)} per ${item.unit}.`);
+            return [updated];
+        });
+        if (JSON.stringify(next) !== JSON.stringify(items)) setItems(next);
+        return changes;
+    };
+
     const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
     const subtotalPaise = items.reduce((sum, item) => sum + item.pricePaise * item.quantity, 0);
 
     return (
-        <CartContext.Provider value={{ items, addToCart, removeFromCart, updateQuantity, clearCart, totalItems, subtotalPaise }}>
+        <CartContext.Provider value={{ items, addToCart, removeFromCart, updateQuantity, clearCart, refreshCart, totalItems, subtotalPaise }}>
             {children}
         </CartContext.Provider>
     );

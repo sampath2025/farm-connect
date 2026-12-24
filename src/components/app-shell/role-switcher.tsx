@@ -2,10 +2,8 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { Check, ChevronDown, Home, Loader2, Sprout, Truck, UtensilsCrossed, type LucideIcon } from "lucide-react";
-import { toast } from "sonner";
-import { authClient, friendlyAuthError } from "@/lib/auth-client";
-import { DEMO_ACCOUNTS, DEMO_PASSWORD, type DemoAccount } from "@/lib/demo";
-import { homeFor } from "@/lib/roles";
+import { openSampleAccount } from "@/components/sample-login-button";
+import { DEMO_ACCOUNTS, type DemoAccount } from "@/lib/demo";
 
 const ICONS: Record<DemoAccount["role"], LucideIcon> = {
     farmer: Sprout,
@@ -15,9 +13,8 @@ const ICONS: Record<DemoAccount["role"], LucideIcon> = {
 };
 
 /**
- * Demo mode only: "Viewing as" menu in the header that jumps between the four demo accounts
- * without going through the sign-in page. Signing in replaces the session, then a full page load
- * opens the new role's home so nothing rendered for the old account survives.
+ * In the sample accounts only: a header menu that jumps between the four sides of FarmConnect
+ * without going through the sign-in page.
  */
 export function RoleSwitcher({ current }: { current: DemoAccount["role"] }) {
     const [open, setOpen] = useState(false);
@@ -55,13 +52,7 @@ export function RoleSwitcher({ current }: { current: DemoAccount["role"] }) {
             return;
         }
         setPending(account.role);
-        const { error } = await authClient.signIn.email({ email: account.email, password: DEMO_PASSWORD });
-        if (error) {
-            setPending(null);
-            toast.error(friendlyAuthError(error));
-            return;
-        }
-        window.location.assign(homeFor(account.role));
+        if (!(await openSampleAccount(account.role))) setPending(null);
     }
 
     function moveFocus(event: React.KeyboardEvent<HTMLDivElement>) {
@@ -81,14 +72,13 @@ export function RoleSwitcher({ current }: { current: DemoAccount["role"] }) {
                 aria-haspopup="menu"
                 aria-expanded={open}
                 aria-controls={menuId}
-                aria-label={`Viewing as ${active.label}. Switch demo role`}
+                aria-label={`Viewing as ${active.label}. Switch to another sample account`}
                 onClick={() => setOpen((value) => !value)}
                 disabled={pending !== null}
-                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 pl-2.5 pr-2 text-sm font-medium text-primary transition-colors hover:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex h-11 items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 pl-2.5 pr-2 text-sm font-medium text-primary transition-colors hover:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
                 {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ActiveIcon className="h-4 w-4" />}
-                <span className="hidden text-xs font-normal text-primary/70 lg:inline">Viewing as</span>
-                <span className="sm:hidden">{active.short}</span>
+                                <span className="sm:hidden">{active.short}</span>
                 <span className="hidden sm:inline">{active.label}</span>
                 <ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} />
             </button>
@@ -97,11 +87,11 @@ export function RoleSwitcher({ current }: { current: DemoAccount["role"] }) {
                 <div
                     id={menuId}
                     role="menu"
-                    aria-label="Switch demo role"
+                    aria-label="Switch to another sample account"
                     onKeyDown={moveFocus}
                     className="fixed inset-x-4 top-[4.25rem] z-50 overflow-hidden rounded-2xl border border-border/70 bg-card p-1.5 shadow-xl shadow-primary/10 sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-80"
                 >
-                    <p className="px-3 pb-1.5 pt-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Demo: view the app as</p>
+                    <p className="px-3 pb-1.5 pt-2 text-sm font-medium text-muted-foreground">See FarmConnect as</p>
                     {DEMO_ACCOUNTS.map((account) => {
                         const Icon = ICONS[account.role];
                         const selected = account.role === current;

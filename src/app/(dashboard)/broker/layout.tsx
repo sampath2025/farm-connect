@@ -1,6 +1,6 @@
-import { requireRole } from "@/server/session";
+import { requireDeliveryPartner } from "@/server/session";
 
 export default async function BrokerLayout({ children }: { children: React.ReactNode }) {
-    await requireRole(["broker"], "/broker");
+    await requireDeliveryPartner("/broker");
     return children;
 }

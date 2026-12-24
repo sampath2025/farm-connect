@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "sonner";
+import { Connection } from "@/components/connection";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -15,7 +16,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "FarmConnect",
-  description: "Farm-to-table marketplace connecting farmers, restaurants and delivery partners.",
+  description: "Vegetables, fruit and rice straight from farmers around Nizamabad, for homes and restaurants.",
   applicationName: "FarmConnect",
   appleWebApp: { capable: true, title: "FarmConnect", statusBarStyle: "default" },
   icons: {
@@ -26,6 +27,9 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#2e5232",
+  colorScheme: "light",
+  // Lets the page reach the screen edges, so the tab bar can leave room for the phone's own home bar.
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -38,6 +42,7 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
+        <Connection />
         {children}
         {/* Top of the screen, so a toast never covers the cart bar or the phone tab bar at the bottom. */}
         <Toaster position="top-center" richColors closeButton />

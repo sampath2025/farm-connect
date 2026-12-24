@@ -16,8 +16,8 @@ export default async function OrdersPage() {
     return (
         <div className="space-y-6">
             <div>
-                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Your orders</h2>
-                <p className="text-sm sm:text-base text-muted-foreground">Track deliveries and cancel an order before it&apos;s confirmed.</p>
+                <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Your orders</h1>
+                <p className="text-sm sm:text-base text-muted-foreground">Follow a delivery, or cancel free of charge until it&apos;s confirmed.</p>
             </div>
             {credit && credit.unpaid.length > 0 && <CreditSummary summary={credit} />}
             <OrdersList orders={orders} shopHref="/restaurant" />

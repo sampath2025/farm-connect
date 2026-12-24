@@ -4,48 +4,41 @@ import { LegalPage } from "@/components/legal-page";
 
 export const metadata: Metadata = {
     title: "Delete your account · FarmConnect",
-    description: "How to delete your FarmConnect account, and what is deleted and kept.",
+    description: "How to delete your FarmConnect account, what is deleted and what is kept.",
 };
 
 export default function DeleteAccountInfoPage() {
     return (
-        <LegalPage title="Delete your FarmConnect account" updated="6 December 2026">
+        <LegalPage title="Delete your FarmConnect account" updated="24 December 2026" intro="For the FarmConnect app and website by SamBhu Labs. You can do it yourself in a minute.">
             <h2>How to delete it</h2>
-            <ol className="ml-5 list-decimal space-y-1">
+            <ol>
                 <li>
-                    <Link href="/login?next=/account">Sign in</Link> to FarmConnect, in the app or on this website.
+                    <Link href="/login?next=/account">Sign in</Link>, in the app or on this website.
                 </li>
                 <li>
-                    Open <strong>Your account</strong> (tap your initial at the top of the screen).
+                    Tap <strong>Account</strong>.
                 </li>
                 <li>
                     Tap <strong>Delete my account</strong>, then <strong>Yes, delete it</strong>.
                 </li>
             </ol>
+            <p>It&apos;s deleted straight away. If an order is still on its way, or an earlier one is still to be paid, finish that first.</p>
             <p>
-                Your account is deleted straight away. If orders are still on their way, or an earlier order is still unpaid, you’ll be
-                asked to finish those first.
-            </p>
-            <p>
-                If you can’t sign in, write to the contact email shown on FarmConnect’s Google Play listing from the email address on
-                your account, and we’ll delete it within 30 days.
+                <strong>Can&apos;t sign in?</strong> <Link href="/contact?topic=account">Ask us to delete it</Link> and give the email on your account. We&apos;ll check that it&apos;s yours and delete it within 30 days.
             </p>
 
             <h2>What is deleted</h2>
             <ul>
-                <li>Your name, email address and phone number</li>
-                <li>Your PIN and every signed-in session</li>
+                <li>Your name, email address and mobile number</li>
+                <li>Your PIN, recovery code and every signed-in session</li>
                 <li>Your saved addresses</li>
                 <li>Your farm or restaurant profile, and your listings</li>
-                <li>Order notes and delivery codes on your orders</li>
+                <li>Order notes and delivery codes</li>
+                <li>Farms you blocked, reports you made and messages you sent us</li>
             </ul>
 
             <h2>What is kept</h2>
-            <p>
-                If you have ordered, sold or delivered through FarmConnect, those orders are kept without your name or contact
-                details: the items, prices, dates and the area (city and PIN code) they went to. Farmers’ payouts and accounts
-                depend on them. If you never placed or received an order, nothing is kept.
-            </p>
+            <p>If you have ordered, sold or delivered through FarmConnect, those orders stay on record without your name, contact details or street address: the items, prices, dates and the town and PIN code they went to. Farmers&apos; payments and accounts depend on them, so they&apos;re kept for as long as FarmConnect runs. If you never took part in an order, nothing is kept.</p>
         </LegalPage>
     );
 }

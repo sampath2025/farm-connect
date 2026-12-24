@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Clock, KeyRound, MapPin, Tractor, Wallet } from "lucide-react";
+import { ArrowLeft, Clock, HandCoins, KeyRound, MapPin, PartyPopper, Tractor } from "lucide-react";
 import { formatQuantity } from "@/lib/delivery-run";
 import { buildTimeline, dayWord, formatTime, slotWindow } from "@/lib/order-timeline";
 import { istDate } from "@/lib/delivery-date";
@@ -20,11 +20,12 @@ function paymentLine(order: TrackedOrder) {
         return order.paymentStatus === "paid" ? "Paid" : `To pay${order.paymentDueOn ? `, due ${dayWord(order.paymentDueOn, new Date())}` : ""}`;
     }
     if (order.paymentStatus === "paid") return "Paid";
-    return `Pay ${formatPaise(order.totalPaise)} cash on delivery`;
+    if (order.status === "cancelled") return "Nothing to pay";
+    return `Pay ${formatPaise(order.totalPaise)} on delivery, by cash or UPI`;
 }
 
 /** The buyer's tracking page for one order: where it is, when it arrives, and the code to hand it over. */
-export function OrderTracking({ order, ordersHref, shopHref }: { order: TrackedOrder | null; ordersHref: string; shopHref: string }) {
+export function OrderTracking({ order, ordersHref, shopHref, justPlaced = false }: { order: TrackedOrder | null; ordersHref: string; shopHref: string; justPlaced?: boolean }) {
     if (!order) notFound();
     const now = new Date();
     const timeline = buildTimeline(order, now);
@@ -41,8 +42,15 @@ export function OrderTracking({ order, ordersHref, shopHref }: { order: TrackedO
                 All orders
             </Link>
 
+            {justPlaced && order.status === "pending" && (
+                <p role="status" className="flex items-center gap-3 rounded-2xl bg-primary px-4 py-3.5 text-sm font-medium text-primary-foreground">
+                    <PartyPopper aria-hidden className="h-5 w-5 shrink-0" />
+                    Your order is placed. We&apos;ll show each step here.
+                </p>
+            )}
+
             <section className="overflow-hidden rounded-2xl border bg-card">
-                <div className={`px-5 py-6 sm:px-6 ${timeline.late ? "bg-amber-50 dark:bg-amber-950/30" : open ? "bg-primary/5" : ""}`}>
+                <div className={`px-5 py-6 sm:px-6 ${timeline.late ? "bg-amber-50 " : open ? "bg-primary/5" : ""}`}>
                     <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                         <span className="font-medium text-foreground">Order #{shortOrderId(order.id)}</span>
                         <span aria-hidden>·</span>
@@ -51,8 +59,8 @@ export function OrderTracking({ order, ordersHref, shopHref }: { order: TrackedO
                         </span>
                         <StatusBadge status={order.status} />
                     </div>
-                    <h2 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">{timeline.headline}</h2>
-                    <p className={`mt-1 ${timeline.late ? "text-amber-800 dark:text-amber-300" : "text-muted-foreground"}`}>{timeline.subline}</p>
+                    <h1 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">{timeline.headline}</h1>
+                    <p className={`mt-1 ${timeline.late ? "text-amber-800" : "text-muted-foreground"}`}>{timeline.subline}</p>
                 </div>
                 {open && order.deliveryCode && (
                     <div className="flex flex-col gap-3 border-t bg-card px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
@@ -78,9 +86,9 @@ export function OrderTracking({ order, ordersHref, shopHref }: { order: TrackedO
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
                 <section aria-labelledby="journey" className="min-w-0 rounded-2xl border bg-card p-5 sm:p-6">
                     <div className="mb-5 flex items-baseline justify-between gap-3">
-                        <h3 id="journey" className="text-lg font-semibold">
-                            Journey
-                        </h3>
+                        <h2 id="journey" className="text-lg font-semibold">
+                            Progress
+                        </h2>
                         {open && <span className="text-xs text-muted-foreground">Updates on its own</span>}
                     </div>
                     <OrderTimeline timeline={timeline} now={now} />
@@ -112,15 +120,15 @@ export function OrderTracking({ order, ordersHref, shopHref }: { order: TrackedO
                             </p>
                         </div>
                         <div className="flex items-start gap-3">
-                            <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                            <HandCoins className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                             <p className="text-sm font-medium">{paymentLine(order)}</p>
                         </div>
                     </section>
 
                     <section aria-labelledby="items" className="rounded-2xl border bg-card">
-                        <h3 id="items" className="border-b px-5 py-4 font-semibold sm:px-6">
+                        <h2 id="items" className="border-b px-5 py-4 font-semibold sm:px-6">
                             {order.items.length} {order.items.length === 1 ? "item" : "items"}
-                        </h3>
+                        </h2>
                         <ul className="divide-y text-sm">
                             {order.items.map((item) => (
                                 <li key={item.id} className="flex justify-between gap-4 px-5 py-3 sm:px-6">
@@ -141,7 +149,7 @@ export function OrderTracking({ order, ordersHref, shopHref }: { order: TrackedO
                             )}
                             {order.smallCartFeePaise > 0 && (
                                 <div className="flex justify-between text-muted-foreground">
-                                    <dt>Small cart fee</dt>
+                                    <dt>Small basket fee</dt>
                                     <dd className="tabular-nums">{formatPaise(order.smallCartFeePaise)}</dd>
                                 </div>
                             )}
