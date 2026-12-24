@@ -8,6 +8,9 @@ Everything to paste or upload in Play Console for FarmConnect. Character limits 
 | `feature-graphic.png` (1024 × 500) | Main store listing > Feature graphic |
 | `screenshots/1-home.png` … `6-delivery-partner.png` (1080 × 1920) | Main store listing > Phone screenshots, in this order |
 
+The pictures show the live app on 24 December 2026, cropped below the sample-account strip. Redo them when these
+screens change.
+
 Links to use:
 
 - Privacy policy: https://farm-connect-alpha.vercel.app/privacy
