@@ -8,6 +8,7 @@ import {
     numeric,
     pgEnum,
     pgTable,
+    primaryKey,
     text,
     timestamp,
     uniqueIndex,
@@ -65,6 +66,11 @@ export const users = pgTable("user", {
     role: userRole("role").notNull().default("customer"),
     /** +91 and 10 digits (see lib/phone.ts), saved at checkout and used to find a forgotten account. */
     phone: text("phone"),
+    /** Which version of the terms this person agreed to, and when. Nobody can list produce without it. */
+    termsVersion: text("terms_version"),
+    termsAcceptedAt: timestamp("terms_accepted_at", { withTimezone: true }),
+    /** Delivery partners sign up themselves, and see orders only once FarmConnect has approved them. */
+    partnerApprovedAt: timestamp("partner_approved_at", { withTimezone: true }),
     ...timestamps,
 }, (t) => [index("user_phone_idx").on(t.phone)]);
 
@@ -140,6 +146,18 @@ export const recoveryRequests = pgTable("recovery_request", {
     phone: text("phone").primaryKey(),
     count: integer("count").notNull().default(0),
     windowStartedAt: timestamp("window_started_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * One recovery code per account, for choosing a new PIN without waiting for an email. Only the hash
+ * is kept; the code itself is shown once, when it is made.
+ */
+export const recoveryCodes = pgTable("recovery_code", {
+    userId: text("user_id")
+        .primaryKey()
+        .references(() => users.id, { onDelete: "cascade" }),
+    codeHash: text("code_hash").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const deliveryZones = pgTable("delivery_zone", {
@@ -242,6 +260,8 @@ export const listings = pgTable(
         packSizeKg: integer("pack_size_kg"),
         availableFrom: date("available_from", { mode: "string" }).notNull(),
         status: listingStatus("status").notNull().default("active"),
+        /** Set when a report took the listing down. Buyers can't see or order it; the farmer sees why. */
+        hiddenAt: timestamp("hidden_at", { withTimezone: true }),
         ...timestamps,
     },
     (t) => [
@@ -266,6 +286,8 @@ export const deliverySlots = pgTable(
         endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
         capacity: integer("capacity").notNull(),
         booked: integer("booked").notNull().default(0),
+        /** Slots for the shared sample accounts, kept apart so a visitor's test order never fills a real slot. */
+        sample: boolean("sample").notNull().default(false),
         ...timestamps,
     },
     (t) => [
@@ -303,6 +325,9 @@ export const orders = pgTable(
         notes: text("notes"),
         /** Four digits the buyer reads out at the door. The delivery partner enters it to mark the order delivered. */
         deliveryCode: text("delivery_code"),
+        /** Delivery codes tried since codeTriesSince, so four digits can't be guessed by trying them all. */
+        codeTries: integer("code_tries").notNull().default(0),
+        codeTriesSince: timestamp("code_tries_since", { withTimezone: true }),
         ...timestamps,
     },
     (t) => [
@@ -390,6 +415,68 @@ export const payouts = pgTable(
         check("payout_amount_positive", sql`${t.amountPaise} > 0`),
     ]
 );
+
+// --- Reports, blocks and messages ---
+
+export const reportStatus = pgEnum("report_status", ["open", "hidden", "dismissed"]);
+
+/** Someone told us a listing breaks the rules. One report per person per listing. */
+export const listingReports = pgTable(
+    "listing_report",
+    {
+        id: id(),
+        listingId: text("listing_id")
+            .notNull()
+            .references(() => listings.id, { onDelete: "cascade" }),
+        reporterId: text("reporter_id")
+            .notNull()
+            .references(() => users.id, { onDelete: "cascade" }),
+        reason: text("reason").notNull(),
+        details: text("details"),
+        status: reportStatus("status").notNull().default("open"),
+        createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+        resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    },
+    (t) => [uniqueIndex("listing_report_once_idx").on(t.listingId, t.reporterId), index("listing_report_status_idx").on(t.status, t.createdAt)]
+);
+
+/** Farms a buyer has blocked. Their listings disappear from that buyer's shop. */
+export const farmBlocks = pgTable(
+    "farm_block",
+    {
+        userId: text("user_id")
+            .notNull()
+            .references(() => users.id, { onDelete: "cascade" }),
+        farmId: text("farm_id")
+            .notNull()
+            .references(() => farms.id, { onDelete: "cascade" }),
+        createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    },
+    (t) => [primaryKey({ columns: [t.userId, t.farmId] })]
+);
+
+/** Messages from the contact page. */
+export const supportMessages = pgTable(
+    "support_message",
+    {
+        id: id(),
+        name: text("name").notNull(),
+        email: text("email").notNull(),
+        topic: text("topic").notNull(),
+        message: text("message").notNull(),
+        userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
+        createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+        handledAt: timestamp("handled_at", { withTimezone: true }),
+    },
+    (t) => [index("support_message_created_idx").on(t.createdAt)]
+);
+
+/** Small facts the app keeps about itself, such as the last day the sample accounts were tidied. */
+export const appState = pgTable("app_state", {
+    key: text("key").primaryKey(),
+    value: text("value").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
 // --- Relations ---
 

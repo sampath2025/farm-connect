@@ -18,14 +18,17 @@ src/db             Drizzle schema, client (Postgres or PGlite) and seed
 
 | Path | Who | Notes |
 | --- | --- | --- |
-| `/` | everyone | Static landing page. Role cards link to `/login?demo=<role>`. |
-| `/login` | everyone | Sign in and sign up. In demo mode the role buttons fill in a demo account. |
+| `/` | everyone | Landing page. Signed-in people are sent to their own home. |
+| `/login`, `/welcome`, `/forgot-password` | everyone | Sign in and sign up, the recovery code shown once after sign-up, and choosing a new PIN with it. |
+| `/help`, `/contact`, `/terms`, `/privacy`, `/delete-account` | everyone | Static pages and the contact form. |
 | `/farmer` | farmer | Listings, orders to pack, payouts. |
 | `/restaurant`, `/restaurant/rice`, `/restaurant/orders` | restaurant | Bulk marketplace, rice bags straight from farms, order history, and any earlier orders still to pay (pay later was retired in Dec 2026). |
 | `/shop`, `/shop/rice`, `/shop/orders` | customer | Home delivery, bundles, rice bags, orders. |
 | `/shop/orders/[id]`, `/restaurant/orders/[id]` | the buyer | One order's tracking page: its timeline, when it arrives, the delivery code and the items by farm. |
-| `/broker` | delivery partner | Open orders, farmer payouts and pay-later collections. |
-| `/broker/run` | delivery partner | One day's run: farm pickups first, then drops by delivery window. |
+| `/broker` | approved delivery partner | Open orders and farmer payouts. |
+| `/broker/run` | approved delivery partner | One day's run: farm pickups first, then drops by delivery window. |
+| `/delivery-application` | delivery partner waiting for approval | What they can do and where, for the admin to read. |
+| `/admin` | admin | Reports, delivery partners, messages and recovery codes. |
 | `/api/auth/*`, `/api/health` | — | Better Auth and a health check for uptime monitors. |
 
 ## Access control
@@ -36,6 +39,22 @@ Access is checked on the server, twice:
 2. Each server action calls `requireRole()` again, because an action can be posted to directly without loading the page.
 
 The shared `(dashboard)/layout.tsx` only reads the session to draw the navigation. It never decides access.
+
+## Sample accounts and real accounts
+
+`src/server/world.ts` splits the database in two: the seeded sample accounts, and everyone who signed up. Every query that shows one person something of another's (listings, orders, slots, payouts) filters by world, and `placeOrder` refuses an order that crosses. `worlds.test.ts` covers both directions. Sample accounts are shared by strangers, so `auth.ts` refuses changes to them, and `src/db/sample-day.ts` puts the sample shop back in order every two hours: it restores its listings, archives visitors' ones, closes stale orders and clears what visitors typed.
+
+## Safety
+
+- **Terms:** sign-up records the version agreed to (`src/lib/terms.ts`). Accounts from before that agree when they next list something.
+- **Reports and blocks:** `src/server/moderation.ts`. Three open reports hide a listing until an admin decides. A blocked farm's listings disappear for that buyer.
+- **Listing rules:** `src/lib/listing-rules.ts` keeps links, phone numbers and abuse out of listing text.
+- **Delivery partners:** they see names, addresses and numbers, so `requireDeliveryPartner()` needs an admin's approval.
+- **PINs:** five wrong tries lock an email for 15 minutes. `recovery-code.ts` stores codes hashed, and each works once.
+
+## Delivery slots
+
+`src/server/slots.ts` opens the next five days' slots when someone looks at them, so there is no job to run and none to forget. Orders for a day close at 10 pm (India) the evening before.
 
 ## App shell and navigation
 
@@ -69,7 +88,7 @@ export async function placeOrderAction(input: CheckoutInput) {
 
 `src/lib/delivery-run.ts` turns one day's orders into a run: each farm's pickup with the quantities to collect across orders, then the drops grouped by window (the restaurants' morning route, then each home slot), what's on board first. It is pure and unit tested; `getDeliveryRun` in `src/server/orders.ts` loads the orders for it.
 
-Every order gets a random 4-digit `delivery_code` when it is placed. Only the buyer's own order list shows it. The delivery partner's views load orders without it, and `advanceOrderAsBroker` only marks an order delivered when the code the buyer read out matches. Orders from before the code existed have none and can be delivered without one.
+Every order gets a random 4-digit `delivery_code` when it is placed. Only the buyer's own order list shows it. The delivery partner's views load orders without it, and `advanceOrderAsBroker` only marks an order delivered when the code the buyer read out matches. Five wrong codes lock that order's hand-over for 15 minutes. Orders from before the code existed have none and can be delivered without one.
 
 ## Order timeline
 
@@ -87,8 +106,8 @@ All amounts are integer paise. `src/lib/pricing.ts` is the only place that appli
 
 - Drizzle schema in `src/db/schema.ts`, migrations in `drizzle/`.
 - `DATABASE_URL` set: Postgres (Neon in production). Not set: PGlite in `.data/pglite`, so the app runs locally with no setup.
-- `npm run db:seed` loads demo farms, products, bundles, rice bags and the four demo accounts when `NEXT_PUBLIC_DEMO_MODE=true`.
+- `npm run db:seed` loads demo farms, products, bundles, rice bags and the sample accounts when `NEXT_PUBLIC_DEMO_MODE=true`.
 
 ## Tests
 
-`npm test` runs vitest: pricing, delivery dates, navigation and the domain modules against PGlite. CI runs lint, type check, tests and a production build on every pull request.
+`npm test` runs vitest: pricing, delivery dates, navigation and the domain modules against PGlite. `npm run test:e2e` (`scripts/e2e.mjs`) walks every role through the production build over HTTP, from sign-up to delivery. CI runs lint, type check, tests, a production build and that walk on Postgres on every pull request.

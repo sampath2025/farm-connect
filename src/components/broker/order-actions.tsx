@@ -4,13 +4,14 @@ import { useRef, useState, useTransition } from "react";
 import { Check, KeyRound, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { ConfirmButton } from "@/components/ui/confirm-button";
 import { advanceOrderAction } from "@/server/actions/orders";
 
 type Step = "confirmed" | "out_for_delivery" | "delivered" | "cancelled";
 
 const NEXT: Record<string, { step: Exclude<Step, "cancelled">; label: string } | undefined> = {
     pending: { step: "confirmed", label: "Confirm" },
-    confirmed: { step: "out_for_delivery", label: "Picked up" },
+    confirmed: { step: "out_for_delivery", label: "Mark picked up" },
     out_for_delivery: { step: "delivered", label: "Mark delivered" },
 };
 
@@ -22,12 +23,13 @@ export function BrokerOrderActions({
     orderId,
     status,
     needsCode = true,
-    size = "sm",
+    sampleCode,
 }: {
     orderId: string;
     status: string;
     needsCode?: boolean;
-    size?: "sm" | "lg";
+    /** The buyer's code for a sample order, where there's no buyer at a door to read it out. Never set for a real one. */
+    sampleCode?: string;
 }) {
     const [pending, startTransition] = useTransition();
     const [askingCode, setAskingCode] = useState(false);
@@ -35,7 +37,6 @@ export function BrokerOrderActions({
     const inputRef = useRef<HTMLInputElement>(null);
     const next = NEXT[status];
     const canCancel = status === "pending" || status === "confirmed";
-    const buttonClass = size === "lg" ? "h-11 rounded-full px-5" : "";
 
     const move = (step: Step, handoverCode?: string) =>
         startTransition(async () => {
@@ -49,19 +50,24 @@ export function BrokerOrderActions({
                 return;
             }
             setAskingCode(false);
-            if (step === "delivered") toast.success("Delivered. Nice work.");
+            if (step === "delivered") toast.success("Delivered.");
         });
 
     if (askingCode) {
         return (
             <form
-                className="flex w-full flex-wrap items-center gap-2 sm:w-auto"
+                className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end"
                 onSubmit={(event) => {
                     event.preventDefault();
                     move("delivered", code);
                 }}
             >
-                <label className="relative flex-1 sm:flex-none">
+                {sampleCode && (
+                    <p className="w-full rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900 sm:text-right">
+                        At a real door the buyer reads this out. For this sample order it&apos;s <strong className="tabular-nums tracking-wider">{sampleCode}</strong>.
+                    </p>
+                )}
+                <label className="relative min-w-0 flex-1 sm:flex-none">
                     <span className="sr-only">Buyer&apos;s 4-digit delivery code</span>
                     <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <input
@@ -102,25 +108,20 @@ export function BrokerOrderActions({
     return (
         <div className="flex gap-2">
             {canCancel && (
-                <Button
-                    size={size === "lg" ? "default" : "sm"}
+                <ConfirmButton
                     variant="ghost"
-                    className={size === "lg" ? "h-11 rounded-full" : ""}
-                    disabled={pending}
-                    onClick={() => {
-                        if (confirm("Cancel this order? Stock goes back to the farm.")) move("cancelled");
-                    }}
+                    question="Cancel this order?"
+                    detail="The buyer sees that it's cancelled, and the stock goes back to the farm. This can't be undone."
+                    confirmLabel="Cancel order"
+                    keepLabel="Keep order"
+                    pending={pending}
+                    onConfirm={() => move("cancelled")}
                 >
                     Cancel
-                </Button>
+                </ConfirmButton>
             )}
             {next && (
-                <Button
-                    size={size === "lg" ? "default" : "sm"}
-                    className={buttonClass}
-                    disabled={pending}
-                    onClick={() => (next.step === "delivered" && needsCode ? setAskingCode(true) : move(next.step))}
-                >
+                <Button disabled={pending} onClick={() => (next.step === "delivered" && needsCode ? setAskingCode(true) : move(next.step))}>
                     {pending && <Loader2 className="h-4 w-4 animate-spin" />}
                     {next.label}
                 </Button>

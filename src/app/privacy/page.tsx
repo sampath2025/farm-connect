@@ -4,93 +4,96 @@ import { LegalPage } from "@/components/legal-page";
 
 export const metadata: Metadata = {
     title: "Privacy policy · FarmConnect",
-    description: "What FarmConnect collects, why, who it is shared with and how to delete your account.",
+    description: "What FarmConnect collects, why, who it is shared with, how long it is kept and how to delete it.",
 };
 
 export default function PrivacyPage() {
     return (
-        <LegalPage title="Privacy policy" updated="6 December 2026">
+        <LegalPage title="Privacy policy" updated="24 December 2026">
             <p>
-                FarmConnect is a marketplace that connects farmers in Nizamabad district, Telangana, with restaurants, households
-                and delivery partners. This policy covers the FarmConnect website and the FarmConnect Android app, which opens the
-                same website.
+                FarmConnect connects farmers around Nizamabad, Telangana, with homes, restaurants and delivery partners. It is made and run by <strong>SamBhu Labs</strong>. This policy covers the FarmConnect Android app and this website, which are the same service.
+            </p>
+            <p>
+                For any question or request about your data, <Link href="/contact?topic=privacy">write to us here</Link>. You don&apos;t need to sign in.
             </p>
 
             <h2>What we collect</h2>
             <ul>
                 <li>
-                    <strong>Account details:</strong> your name, email address, the type of account you chose (farmer, restaurant,
-                    home delivery or delivery partner) and the mobile number you give at checkout. Your PIN is stored only as a
-                    secure hash.
+                    <strong>Your account:</strong> your name, email address, the kind of account you chose, and when you agreed to our terms. Your PIN and recovery code are stored only as secure hashes, which can&apos;t be turned back into the PIN or code.
                 </li>
                 <li>
-                    <strong>Your mobile number:</strong> the delivery partner uses it to reach you about a delivery. If you forget
-                    your email or PIN, typing it on the sign-in page emails a reset link to the email already on your account. We
-                    don&apos;t send texts, and we never show your number to other buyers.
+                    <strong>Your mobile number:</strong> you give it at checkout, and need it to place an order.
                 </li>
                 <li>
-                    <strong>Addresses:</strong> the delivery addresses you save, with their PIN codes, so we can tell which delivery
-                    zone covers you.
+                    <strong>Delivery addresses</strong> you save, with their PIN codes.
                 </li>
                 <li>
-                    <strong>Farm and restaurant details:</strong> the farm or restaurant name, district and what you list or order.
+                    <strong>Orders:</strong> what you ordered, prices, delivery time, notes, how and whether it was paid, each step of the delivery, and the four-digit delivery code. We don&apos;t take card, bank or UPI details in the app.
                 </li>
                 <li>
-                    <strong>Orders:</strong> what was ordered, prices, delivery slot, payment method and whether the order is paid,
-                    each status change, and the four-digit code used to confirm delivery. We don’t take card or bank details in the
-                    app.
+                    <strong>What farmers and restaurants add:</strong> the farm or restaurant name, district and state, listings and prices.
                 </li>
                 <li>
-                    <strong>Sign-in sessions:</strong> a cookie that keeps you signed in, with the IP address and browser or device
-                    type it was created from, to keep accounts secure.
+                    <strong>Reports, blocks and messages:</strong> listings you report, farms you block, and what you write to us with the name and email you give.
+                </li>
+                <li>
+                    <strong>Sign-in records:</strong> a cookie that keeps you signed in, the internet (IP) address and browser type you signed in from, and a count of wrong PIN tries.
                 </li>
             </ul>
-            <p>We don’t use advertising, sell your data or track you across other apps and websites.</p>
+            <p>Your basket is kept on your own phone. We don&apos;t show ads, sell your data, track you across other apps and websites, or use your phone&apos;s location, contacts, camera or files.</p>
 
-            <h2>How we use it</h2>
+            <h2>Why we use it</h2>
             <ul>
-                <li>To run your account and sign you in.</li>
-                <li>To place orders, plan delivery routes and show farmers what to harvest.</li>
-                <li>To work out farmers’ payouts and collect any unpaid earlier orders.</li>
-                <li>To prevent fraud and keep the service secure.</li>
+                <li>To run your account and keep it safe.</li>
+                <li>To take orders, plan deliveries and show farmers what to harvest.</li>
+                <li>To keep track of what farmers are owed.</li>
+                <li>To check reports, answer you and stop fraud and abuse.</li>
             </ul>
 
             <h2>Who sees it</h2>
             <ul>
                 <li>
-                    <strong>People in your order:</strong> the delivery partner sees the delivery address and order for their run.
-                    Farmers see what was ordered from them, not the buyer’s address.
+                    <strong>The delivery partner</strong> sees your name, address, mobile number, notes and order, to deliver it. We approve each delivery partner first. If they tap Directions, the address opens in Google Maps.
                 </li>
                 <li>
-                    <strong>Service providers:</strong> the website is hosted by Vercel and the database by Neon. They store the data
-                    for us and may not use it for anything else.
+                    <strong>Farmers</strong> see what was ordered from them, not who ordered it or where it goes.
                 </li>
                 <li>
-                    <strong>When the law requires it:</strong> we share data with authorities only where Indian law requires it.
+                    <strong>Buyers</strong> see a farm&apos;s name, district and listings, never the farmer&apos;s phone number, email or address.
+                </li>
+                <li>
+                    <strong>Companies that run our systems:</strong> Vercel hosts the app, Neon hosts the database, and Resend sends emails if we email you. They handle the data for us and for nothing else. Their servers may be outside India.
+                </li>
+                <li>
+                    <strong>Authorities,</strong> only where the law requires it.
                 </li>
             </ul>
-            <p>Data is sent over encrypted connections (HTTPS).</p>
+
+            <h2>How we protect it</h2>
+            <p>Everything travels over an encrypted connection (HTTPS). Sign-in pauses after five wrong PINs. People see only what their part in an order needs, and staff access is limited to running the service.</p>
 
             <h2>How long we keep it</h2>
+            <ul>
+                <li>Your account and saved details: until you delete your account.</li>
+                <li>Order records: after that too, but without your name, contact details or street address, because farmers&apos; payments and accounts depend on them.</li>
+                <li>Sign-in records: until you sign out, they expire, or you delete your account.</li>
+                <li>Messages you send us: until you delete your account or ask us to remove them.</li>
+            </ul>
+
+            <h2>Your choices</h2>
             <p>
-                We keep your account until you delete it. Order records are kept after that, without your name or contact details,
-                because farmers’ payments and accounts depend on them.
+                You can see your details in <strong>Account</strong>, and delete everything yourself by tapping <strong>Delete my account</strong> there. <Link href="/delete-account">See what is deleted and what is kept</Link>. To correct something or get a copy of your data, <Link href="/contact?topic=privacy">write to us</Link>.
             </p>
 
-            <h2>Deleting your account</h2>
-            <p>
-                You can delete your account at any time from <strong>Your account</strong> in the app. See{" "}
-                <Link href="/delete-account">how to delete your account</Link> for what is removed and what is kept.
-            </p>
+            <h2>Sample accounts</h2>
+            <p>The sample accounts are shared by everyone who looks around. The app doesn&apos;t ask for personal details there, and clears what visitors leave behind each day.</p>
 
             <h2>Children</h2>
-            <p>FarmConnect is for adults who buy or sell produce. It isn’t meant for children under 18.</p>
+            <p>FarmConnect is for people aged 18 and over. We don&apos;t knowingly collect data from anyone younger.</p>
 
-            <h2>Contact</h2>
-            <p>
-                For any question about your data, write to us at the contact email shown on FarmConnect’s Google Play listing. We
-                may update this policy; the date at the top shows the latest version.
-            </p>
+            <h2>Changes</h2>
+            <p>If this policy changes, the new version is posted here with a new date at the top.</p>
         </LegalPage>
     );
 }

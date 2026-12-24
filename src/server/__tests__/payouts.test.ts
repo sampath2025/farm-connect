@@ -75,14 +75,14 @@ describe("farmer payouts", () => {
         const order = await deliver([{ listingId: "l2", quantity: 10 }]);
         const [row] = await handle.db.select().from(payouts).where(eq(payouts.orderId, order.id));
 
-        expect(await getDuePayouts(handle.db, "2000-01-01")).toEqual([]);
-        const due = await getDuePayouts(handle.db, row.dueOn);
+        expect(await getDuePayouts(handle.db, "2000-01-01", "sample")).toEqual([]);
+        const due = await getDuePayouts(handle.db, row.dueOn, "sample");
         expect(due.map((d) => d.payout.id)).toEqual([row.id]);
 
-        await expect(markPayoutPaid(handle.db, row.id, { reference: "x" })).rejects.toThrow(/reference/);
-        const paid = await markPayoutPaid(handle.db, row.id, { reference: "UPI 4471" });
+        await expect(markPayoutPaid(handle.db, row.id, { reference: "x" }, "sample")).rejects.toThrow(/reference/);
+        const paid = await markPayoutPaid(handle.db, row.id, { reference: "UPI 4471" }, "sample");
         expect(paid).toMatchObject({ status: "paid", reference: "UPI 4471" });
-        await expect(markPayoutPaid(handle.db, row.id, { reference: "UPI 4471" })).rejects.toMatchObject({ code: "not_found" });
-        expect(await getDuePayouts(handle.db, row.dueOn)).toEqual([]);
+        await expect(markPayoutPaid(handle.db, row.id, { reference: "UPI 4471" }, "sample")).rejects.toMatchObject({ code: "not_found" });
+        expect(await getDuePayouts(handle.db, row.dueOn, "sample")).toEqual([]);
     });
 });

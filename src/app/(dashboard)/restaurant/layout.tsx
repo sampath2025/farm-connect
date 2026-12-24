@@ -3,9 +3,10 @@ import { CartProvider } from "@/contexts/cart-context";
 import { requireRole } from "@/server/session";
 
 export default async function RestaurantLayout({ children }: { children: React.ReactNode }) {
-    await requireRole(["restaurant"], "/restaurant");
+    const user = await requireRole(["restaurant"], "/restaurant");
     return (
-        <CartProvider storageKey="farmconnect-cart-restaurant">
+        // Each account keeps its own basket on a shared phone, and sample produce never lands in a real one.
+        <CartProvider storageKey={`farmconnect-cart-restaurant-${user.id}`}>
             {children}
             <CartBar checkoutHref="/restaurant/checkout" />
         </CartProvider>

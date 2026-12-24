@@ -6,6 +6,8 @@ import { buildRun } from "@/lib/delivery-run";
 import {
     advanceOrderAsBroker,
     advanceRunAsBroker,
+    CODE_TRIES,
+    CODE_WINDOW_MINUTES,
     getDeliveryRun,
     getOpenOrders,
     getOrdersForBuyer,
@@ -14,7 +16,7 @@ import {
     placeOrder,
     updateOrderStatus,
 } from "../orders";
-import { getAvailableSlots } from "../profile";
+import { getAvailableSlots } from "../slots";
 import { freshDatabase } from "./helpers";
 
 let handle: DbHandle;
@@ -36,7 +38,7 @@ function restaurantOrder(items = [{ listingId: "l2", quantity: 10 }]) {
 }
 
 async function homeOrderTomorrow() {
-    const slots = await getAvailableSlots(handle.db, "z-nzb", NOW);
+    const slots = await getAvailableSlots(handle.db, "z-nzb", "sample", NOW);
     const slot = slots.find((s) => s.startsAt.toISOString().startsWith(ROUTE_DAY))!;
     return placeOrder(handle.db, { buyerId: "c1", buyerType: "household", deliveryAddressId: "a-c1b", deliverySlotId: slot.id, items: [{ listingId: "l4", quantity: 2 }] }, NOW);
 }
@@ -61,11 +63,11 @@ describe("delivery code", () => {
 
     it("keeps the code out of the delivery partner's and the farmer's views", async () => {
         const order = await restaurantOrder();
-        const open = await getOpenOrders(handle.db);
+        const open = await getOpenOrders(handle.db, "sample");
         expect(open.find((o) => o.id === order.id)).not.toHaveProperty("deliveryCode");
         const [forFarmer] = await getOrdersForFarmer(handle.db, "u1");
         expect(forFarmer.order).not.toHaveProperty("deliveryCode");
-        const run = await getDeliveryRun(handle.db, ROUTE_DAY);
+        const run = await getDeliveryRun(handle.db, ROUTE_DAY, "sample");
         expect(run[0]).not.toHaveProperty("deliveryCode");
         expect(run[0].hasDeliveryCode).toBe(true);
     });
@@ -81,6 +83,25 @@ describe("delivery code", () => {
 
         const delivered = await advanceOrderAsBroker(handle.db, "u3", order.id, "delivered", ` ${order.deliveryCode} `);
         expect(delivered.status).toBe("delivered");
+    });
+
+    it("stops after five wrong codes for 15 minutes, even with the right one", async () => {
+        const order = await onTheRoad();
+        const wrong = order.deliveryCode === "0000" ? "1111" : "0000";
+        const deliver = (code: string) => advanceOrderAsBroker(handle.db, "u3", order.id, "delivered", code);
+        for (let i = 0; i < CODE_TRIES; i++) await expect(deliver(wrong)).rejects.toMatchObject({ code: "wrong_delivery_code" });
+        await expect(deliver(order.deliveryCode!)).rejects.toThrow(/Too many wrong codes/);
+
+        vi.setSystemTime(new Date(NOW.getTime() + (CODE_WINDOW_MINUTES + 1) * 60_000));
+        await expect(deliver(order.deliveryCode!)).resolves.toMatchObject({ status: "delivered" });
+    });
+
+    it("can't be guessed by trying many codes at once", async () => {
+        const order = await onTheRoad();
+        const guesses = Array.from({ length: 20 }, (_, i) => String(i).padStart(4, "0")).filter((code) => code !== order.deliveryCode);
+        const results = await Promise.allSettled(guesses.map((code) => advanceOrderAsBroker(handle.db, "u3", order.id, "delivered", code)));
+        const refused = results.filter((r) => r.status === "rejected" && /Too many/.test(String(r.reason.message)));
+        expect(refused).toHaveLength(guesses.length - CODE_TRIES);
     });
 
     it("still delivers an older order that has no code", async () => {
@@ -106,7 +127,7 @@ describe("delivery run", () => {
         const cancelled = await restaurantOrder([{ listingId: "l5", quantity: 5 }]);
         await updateOrderStatus(handle.db, cancelled.id, "cancelled");
 
-        const rows = await getDeliveryRun(handle.db, ROUTE_DAY);
+        const rows = await getDeliveryRun(handle.db, ROUTE_DAY, "sample");
         expect(rows.map((o) => o.id).sort()).toEqual([route.id, home.id].sort());
         const run = buildRun(rows);
         expect(run.pickups.length).toBeGreaterThanOrEqual(1);
@@ -119,7 +140,7 @@ describe("delivery run", () => {
     it("lists the days that still have open orders", async () => {
         await restaurantOrder();
         await restaurantOrder([{ listingId: "l4", quantity: 10 }]);
-        expect(await getRunDates(handle.db)).toEqual([{ date: ROUTE_DAY, open: 2 }]);
+        expect(await getRunDates(handle.db, "sample")).toEqual([{ date: ROUTE_DAY, open: 2 }]);
     });
 
     it("confirms a whole day, then sends it out, in one tap each", async () => {

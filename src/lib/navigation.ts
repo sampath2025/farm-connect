@@ -1,30 +1,35 @@
-import { ClipboardList, LayoutDashboard, Route, ShoppingBasket, Truck, Wheat, type LucideIcon } from "lucide-react";
+import { ClipboardList, LayoutDashboard, Route, ShieldCheck, ShoppingBasket, Truck, UserRound, Wheat, type LucideIcon } from "lucide-react";
 import type { Role } from "./roles";
 
 export type NavLink = { href: string; label: string; icon: LucideIcon };
 
-/** The dashboard links each role sees, in the sidebar on desktop and the tab bar on phones. */
+const ACCOUNT: NavLink = { href: "/account", label: "Account", icon: UserRound };
+
+/** The links each role sees, in the sidebar on a computer and the tab bar on phones. Account is always last. */
 export const NAV: Record<Role, NavLink[]> = {
-    farmer: [{ href: "/farmer", label: "My farm", icon: LayoutDashboard }],
+    farmer: [{ href: "/farmer", label: "My farm", icon: LayoutDashboard }, ACCOUNT],
     restaurant: [
-        { href: "/restaurant", label: "Marketplace", icon: ShoppingBasket },
+        { href: "/restaurant", label: "Shop", icon: ShoppingBasket },
         { href: "/restaurant/rice", label: "Rice bags", icon: Wheat },
         { href: "/restaurant/orders", label: "Orders", icon: ClipboardList },
+        ACCOUNT,
     ],
     customer: [
         { href: "/shop", label: "Shop", icon: ShoppingBasket },
         { href: "/shop/rice", label: "Rice bags", icon: Wheat },
-        { href: "/shop/orders", label: "My orders", icon: ClipboardList },
+        { href: "/shop/orders", label: "Orders", icon: ClipboardList },
+        ACCOUNT,
     ],
     broker: [
         { href: "/broker", label: "Deliveries", icon: Truck },
-        { href: "/broker/run", label: "Today's run", icon: Route },
+        { href: "/broker/run", label: "Run", icon: Route },
+        ACCOUNT,
     ],
     admin: [
-        { href: "/farmer", label: "Farmer view", icon: LayoutDashboard },
-        { href: "/restaurant", label: "Restaurant view", icon: ShoppingBasket },
+        { href: "/admin", label: "Manage", icon: ShieldCheck },
         { href: "/broker", label: "Deliveries", icon: Truck },
-        { href: "/broker/run", label: "Today's run", icon: Route },
+        { href: "/broker/run", label: "Run", icon: Route },
+        ACCOUNT,
     ],
 };
 

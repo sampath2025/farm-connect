@@ -1,8 +1,8 @@
 const STYLES: Record<string, string> = {
-    pending: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
-    confirmed: "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300",
-    out_for_delivery: "bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300",
-    delivered: "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300",
+    pending: "bg-amber-100 text-amber-800",
+    confirmed: "bg-blue-100 text-blue-800",
+    out_for_delivery: "bg-purple-100 text-purple-800",
+    delivered: "bg-green-100 text-green-800",
     cancelled: "bg-muted text-muted-foreground",
 };
 

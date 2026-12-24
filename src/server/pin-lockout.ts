@@ -11,7 +11,7 @@ function key(email: unknown) {
 
 /**
  * The shared demo accounts are never locked: anyone could otherwise type wrong PINs at them and
- * shut out testers and Google's reviewers. Their password is long, so guessing it isn't a risk.
+ * shut out testers and Google's reviewers. Their PIN is public, so there is nothing to guess.
  */
 function tracked(email: string) {
     return email !== "" && !demoAccountFor(email);

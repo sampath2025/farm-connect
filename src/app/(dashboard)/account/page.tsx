@@ -1,54 +1,121 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { ChevronRight } from "lucide-react";
+import { BlockedFarms } from "@/components/account/blocked-farms";
+import { ChangePinForm } from "@/components/account/change-pin-form";
 import { DeleteAccountForm } from "@/components/account/delete-account-form";
-import { DEMO_USER_IDS } from "@/db/seed";
+import { RecoveryCodeManager } from "@/components/account/recovery-code";
+import { SignOutButton } from "@/components/sign-out-button";
+import { Button } from "@/components/ui/button";
+import { db } from "@/db";
+import { isSampleUser } from "@/lib/demo";
 import { formatIndianMobile } from "@/lib/phone";
 import { ROLE_LABELS, type Role } from "@/lib/roles";
+import { getBlockedFarms } from "@/server/moderation";
+import { hasRecoveryCode } from "@/server/recovery-code";
 import { getCurrentUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Your account · FarmConnect" };
+export const dynamic = "force-dynamic";
+
+const dateFormat = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
+
+const LINKS = [
+    { href: "/help", label: "Help" },
+    { href: "/contact", label: "Contact us" },
+    { href: "/terms", label: "Terms" },
+    { href: "/privacy", label: "Privacy policy" },
+];
 
 export default async function AccountPage() {
     const user = await getCurrentUser();
     if (!user) redirect("/login?next=/account");
     const role = (user.role ?? "customer") as Role;
-    const isDemo = DEMO_USER_IDS.includes(user.id);
+    const sample = isSampleUser(user.id);
+    const buyer = role === "customer" || role === "restaurant";
+    const [blocked, codeMadeAt] = await Promise.all([buyer ? getBlockedFarms(db, user.id) : [], sample ? null : hasRecoveryCode(db, user.id)]);
 
     return (
-        <div className="mx-auto max-w-2xl space-y-6">
-            <h1 className="text-2xl font-semibold tracking-tight">Your account</h1>
+        <div className="mx-auto max-w-2xl space-y-5">
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Your account</h1>
 
-            <section className="rounded-xl border border-border/70 bg-card p-5">
-                <dl className="grid gap-3 text-sm sm:grid-cols-[8rem_1fr]">
+            <Section title="Your details">
+                <dl className="grid grid-cols-[6rem_1fr] gap-x-4 gap-y-3 text-sm">
                     <dt className="text-muted-foreground">Name</dt>
-                    <dd>{user.name}</dd>
+                    <dd className="font-medium">{user.name}</dd>
                     <dt className="text-muted-foreground">Email</dt>
                     <dd className="break-all">{user.email}</dd>
-                    <dt className="text-muted-foreground">Mobile</dt>
-                    <dd>{isDemo || !user.phone ? <span className="text-muted-foreground">Added when you check out</span> : formatIndianMobile(user.phone)}</dd>
-                    <dt className="text-muted-foreground">Account type</dt>
+                    {buyer && (
+                        <>
+                            <dt className="text-muted-foreground">Mobile</dt>
+                            <dd>{sample || !user.phone ? <span className="text-muted-foreground">Added when you check out</span> : formatIndianMobile(user.phone)}</dd>
+                        </>
+                    )}
+                    <dt className="text-muted-foreground">Account</dt>
                     <dd>{ROLE_LABELS[role]}</dd>
                 </dl>
-            </section>
+            </Section>
 
-            <section className="space-y-3 rounded-xl border border-border/70 bg-card p-5">
-                <h2 className="font-semibold">Delete your account</h2>
+            {!sample && (
+                <>
+                    <Section title="PIN">
+                        <ChangePinForm />
+                    </Section>
+                    <Section title="Recovery code">
+                        <RecoveryCodeManager madeOn={codeMadeAt ? dateFormat.format(codeMadeAt) : null} />
+                    </Section>
+                </>
+            )}
+
+            {buyer && (
+                <Section title="Blocked farms">
+                    <BlockedFarms farms={blocked} />
+                </Section>
+            )}
+
+            <nav aria-label="Help and legal" className="overflow-hidden rounded-2xl border bg-card">
+                <ul className="divide-y">
+                    {LINKS.map((link) => (
+                        <li key={link.href}>
+                            <Link href={link.href} className="flex min-h-14 items-center justify-between px-5 text-sm font-medium hover:bg-muted">
+                                {link.label}
+                                <ChevronRight aria-hidden className="h-4 w-4 text-muted-foreground" />
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
+            </nav>
+
+            <Section title="Delete your account">
                 <p className="text-sm text-muted-foreground">
-                    This removes your name, email, phone number, saved addresses and sign-in. If you’ve ordered, sold or delivered
-                    through FarmConnect, those orders stay on record without your details, so farmers’ payments add up.{" "}
-                    <Link href="/delete-account" className="text-primary underline-offset-4 hover:underline">
-                        What gets deleted
+                    Removes your name, email, phone number, addresses and sign-in. Past orders stay on record without your details, so farmers&apos; payments still add up.{" "}
+                    <Link href="/delete-account" className="font-medium text-primary underline underline-offset-4">
+                        What is deleted
                     </Link>
                 </p>
-                <DeleteAccountForm disabledReason={isDemo ? "This is a shared demo account, so it can’t be deleted. Your own account can be deleted from here." : undefined} />
-            </section>
+                {sample ? (
+                    <>
+                        <p className="text-sm">This is a sample account that everyone shares, so it can&apos;t be deleted. An account you create yourself can be, right here.</p>
+                        <Button asChild variant="outline">
+                            <Link href="/login?mode=create">Create your own account</Link>
+                        </Button>
+                    </>
+                ) : (
+                    <DeleteAccountForm />
+                )}
+            </Section>
 
-            <p className="text-sm text-muted-foreground">
-                <Link href="/privacy" className="text-primary underline-offset-4 hover:underline">
-                    Privacy policy
-                </Link>
-            </p>
+            <SignOutButton variant="pill" />
         </div>
+    );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+    return (
+        <section className="space-y-3 rounded-2xl border bg-card p-5">
+            <h2 className="font-semibold">{title}</h2>
+            {children}
+        </section>
     );
 }

@@ -15,8 +15,8 @@ afterEach(async () => {
 
 describe("ready-made boxes", () => {
     it("shows each buyer type only its own boxes, priced for that buyer", async () => {
-        const home = await getBundles(handle.db, "household");
-        const restaurant = await getBundles(handle.db, "restaurant");
+        const home = await getBundles(handle.db, "c1", "household");
+        const restaurant = await getBundles(handle.db, "u2", "restaurant");
         expect(home.map((b) => b.id)).toEqual(["weekly-veg-box", "dal-chawal-box"]);
         expect(restaurant.map((b) => b.id)).toEqual(["kitchen-staples"]);
 
@@ -30,7 +30,7 @@ describe("ready-made boxes", () => {
 
     it("never puts less than a listing's minimum order in a box", async () => {
         await handle.db.update(listings).set({ minOrderHousehold: 3 }).where(eq(listings.id, "l2"));
-        const [veg] = await getBundles(handle.db, "household");
+        const [veg] = await getBundles(handle.db, "c1", "household");
         expect(veg.lines.find((l) => l.listingId === "l2")?.quantity).toBe(3);
     });
 
@@ -58,13 +58,13 @@ describe("ready-made boxes", () => {
         });
         await handle.db.update(listings).set({ status: "sold_out", quantityAvailable: 0 }).where(eq(listings.id, "l8"));
 
-        const [box] = await getBundles(handle.db, "household", definitions);
+        const [box] = await getBundles(handle.db, "c1", "household", definitions);
         expect(box.lines.map((l) => l.listingId)).toEqual(["l-cheap-onion"]);
         expect(box.unavailable).toEqual(["Custard Apple (Seethaphal)"]);
     });
 
     it("leaves out a box with nothing in stock", async () => {
         await handle.db.update(listings).set({ status: "sold_out", quantityAvailable: 0 });
-        expect(await getBundles(handle.db, "household")).toEqual([]);
+        expect(await getBundles(handle.db, "c1", "household")).toEqual([]);
     });
 });

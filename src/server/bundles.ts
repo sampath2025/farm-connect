@@ -1,7 +1,9 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, lte } from "drizzle-orm";
 import type { Database } from "@/db/client";
-import { listings, products } from "@/db/schema";
+import { farms, listings, products } from "@/db/schema";
+import { istDate } from "@/lib/delivery-date";
 import { unitPricePaise, type BuyerType } from "@/lib/pricing";
+import { listingsFor } from "./listings";
 import type { ReorderLine } from "./reorder";
 
 export interface BundleDefinition {
@@ -71,7 +73,13 @@ export interface Bundle {
  * active listing with enough stock, at the buyer's price, and never below that listing's
  * minimum order. A box with nothing in stock is left out.
  */
-export async function getBundles(db: Database, buyerType: BuyerType, definitions: BundleDefinition[] = BUNDLES): Promise<Bundle[]> {
+export async function getBundles(
+    db: Database,
+    viewerId: string,
+    buyerType: BuyerType,
+    definitions: BundleDefinition[] = BUNDLES,
+    now = new Date()
+): Promise<Bundle[]> {
     const mine = definitions.filter((b) => b.buyerType === buyerType);
     const productIds = [...new Set(mine.flatMap((b) => b.items.map((i) => i.productId)))];
     if (productIds.length === 0) return [];
@@ -80,7 +88,9 @@ export async function getBundles(db: Database, buyerType: BuyerType, definitions
         .select({ listing: listings, product: products })
         .from(listings)
         .innerJoin(products, eq(listings.productId, products.id))
-        .where(and(eq(listings.status, "active"), inArray(listings.productId, productIds)))
+        .innerJoin(farms, eq(listings.farmId, farms.id))
+        // Only what is already harvested, so a box can always go out on the next delivery.
+        .where(and(listingsFor(db, viewerId), inArray(listings.productId, productIds), lte(listings.availableFrom, istDate(now))))
         .orderBy(asc(listings.basePricePaise), asc(listings.id));
     const productNames = new Map(
         (await db.select({ id: products.id, name: products.name }).from(products).where(inArray(products.id, productIds))).map((p) => [p.id, p.name])
@@ -109,6 +119,7 @@ export async function getBundles(db: Database, buyerType: BuyerType, definitions
                 pricePaise: unitPricePaise(listing.basePricePaise, buyerType),
                 minOrder,
                 quantityAvailable: listing.quantityAvailable,
+            availableFrom: listing.availableFrom,
                 quantity: Math.max(item.quantity, minOrder),
             });
         }

@@ -1,6 +1,15 @@
 @import "tailwindcss";
 
+/*
+ * FarmConnect has one look, a light one. Without this line Tailwind's dark: classes follow the phone's
+ * dark mode while the colours below don't, which left dark badges and boxes on white pages.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -47,20 +56,21 @@
   --secondary-foreground: hsl(127 28% 25%);
 
   --muted: hsl(30 10% 96%);
-  --muted-foreground: hsl(120 5% 40%);
+  --muted-foreground: hsl(120 6% 35%);
 
   --accent: hsl(14 24% 29%);
   /* #5D4037 Earth Brown */
   --accent-foreground: hsl(0 0% 98%);
 
-  --destructive: hsl(0 84.2% 60.2%);
+  --destructive: hsl(0 72% 42%);
   --destructive-foreground: hsl(0 0% 98%);
 
   --border: hsl(120 10% 90%);
   --input: hsl(120 10% 90%);
   --ring: hsl(127 28% 25%);
 
-  --radius: 0.5rem;
+  --radius: 0.75rem;
+  color-scheme: light;
 }
 
 .dark {
@@ -100,5 +110,76 @@
 
   body {
     @apply bg-background text-foreground;
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+    scroll-padding-top: 5rem;
+  }
+
+  button,
+  a,
+  label,
+  summary {
+    touch-action: manipulation;
+  }
+
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /* A panel that rises from the bottom on a phone and sits in the middle on a larger screen. */
+  .sheet {
+    margin: auto auto 0;
+    width: 100%;
+    max-width: 32rem;
+    max-height: 90dvh;
+    border: 0;
+    border-radius: 1.5rem 1.5rem 0 0;
+    padding: 0;
+    background: var(--card);
+    color: var(--card-foreground);
+    box-shadow: 0 -8px 40px rgb(0 0 0 / 0.18);
+  }
+
+  .sheet::backdrop {
+    background: rgb(16 28 18 / 0.45);
+  }
+
+  .sheet[open] {
+    animation: sheet-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  @media (min-width: 640px) {
+    .sheet {
+      margin: auto;
+      border-radius: 1.5rem;
+    }
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(2rem);
+    opacity: 0;
   }
 }

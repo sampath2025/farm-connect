@@ -1,29 +1,33 @@
 import { CheckoutForm } from "@/components/checkout/checkout-form";
 import { db } from "@/db";
-import { getCheckoutData } from "@/server/checkout";
-import { demoAccountFor } from "@/lib/demo";
+import { isSampleUser } from "@/lib/demo";
 import { formatIndianMobile } from "@/lib/phone";
+import { getCheckoutData } from "@/server/checkout";
+import { deliveryIsOpen } from "@/server/partners";
+import { getServedAreas } from "@/server/profile";
 import { requireRole } from "@/server/session";
+import { worldOf } from "@/server/world";
 
 export const dynamic = "force-dynamic";
 
 export default async function CheckoutPage() {
     const user = await requireRole(["customer"], "/shop/checkout");
-    const { addresses, slotsByZone } = await getCheckoutData(db, user.id, true);
+    const sample = isSampleUser(user.id);
+    const [{ addresses, slotsByZone }, areas, open] = await Promise.all([getCheckoutData(db, user.id, true), getServedAreas(db), deliveryIsOpen(db, worldOf(user.id))]);
 
     return (
-        <div className="space-y-6">
-            <div>
-                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Checkout</h2>
-                <p className="text-sm sm:text-base text-muted-foreground">Choose where and when to deliver.</p>
-            </div>
+        <div className="space-y-5">
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Checkout</h1>
             <CheckoutForm
                 buyerType="household"
                 addresses={addresses}
                 slotsByZone={slotsByZone}
+                areas={areas}
                 shopHref="/shop"
                 ordersHref="/shop/orders"
-                savedPhone={demoAccountFor(user.email) ? "" : formatIndianMobile(user.phone)}
+                savedPhone={sample ? "" : formatIndianMobile(user.phone)}
+                sample={sample}
+                open={open}
             />
         </div>
     );

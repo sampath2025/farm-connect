@@ -9,8 +9,9 @@ import { addDays, describeDeliveryDate, istDate } from "@/lib/delivery-date";
 import { buildRun, formatQuantity, pickRunDate } from "@/lib/delivery-run";
 import { formatIndianMobile, normalizeIndianMobile } from "@/lib/phone";
 import { formatPaise } from "@/lib/pricing";
-import { getDeliveryRun, getRunDates } from "@/server/orders";
-import { requireRole } from "@/server/session";
+import { getDeliveryRun, getRunDates, getSampleCodes } from "@/server/orders";
+import { requireDeliveryPartner } from "@/server/session";
+import { worldOf } from "@/server/world";
 
 export const dynamic = "force-dynamic";
 
@@ -29,11 +30,12 @@ function directionsHref(address: { line1: string; city: string; pincode: string 
 }
 
 export default async function DeliveryRunPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
-    await requireRole(["broker"], "/broker/run");
+    const user = await requireDeliveryPartner("/broker/run");
+    const world = worldOf(user.id);
     const today = istDate(new Date());
-    const [{ date: requested }, runDates] = await Promise.all([searchParams, getRunDates(db)]);
+    const [{ date: requested }, runDates, codes] = await Promise.all([searchParams, getRunDates(db, world), getSampleCodes(db, world)]);
     const date = pickRunDate(today, requested, runDates);
-    const run = buildRun(await getDeliveryRun(db, date));
+    const run = buildRun(await getDeliveryRun(db, date, world));
     const { counts } = run;
     const done = counts.total > 0 && counts.delivered === counts.total;
 
@@ -46,7 +48,7 @@ export default async function DeliveryRunPage({ searchParams }: { searchParams: 
         <div className="space-y-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                    <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">{title}</h2>
+                    <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
                     <p className="text-muted-foreground">Collect from the farms first, then drop off by delivery window.</p>
                 </div>
                 <RunBulkActions deliveryDate={date} pending={counts.pending} confirmed={counts.confirmed} />
@@ -62,7 +64,7 @@ export default async function DeliveryRunPage({ searchParams }: { searchParams: 
                             key={day}
                             href={`/broker/run?date=${day}`}
                             aria-current={active ? "page" : undefined}
-                            className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors ${
+                            className={`inline-flex h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors ${
                                 active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:bg-muted"
                             }`}
                         >
@@ -115,11 +117,11 @@ export default async function DeliveryRunPage({ searchParams }: { searchParams: 
                     </section>
 
                     <section aria-labelledby="pickups" className="space-y-3">
-                        <h3 id="pickups" className="flex items-center gap-2 text-lg font-semibold">
+                        <h2 id="pickups" className="flex items-center gap-2 text-lg font-semibold">
                             <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-xs text-primary-foreground">1</span>
                             Farm pickups
                             <span className="text-sm font-normal text-muted-foreground">· {run.pickups.length}</span>
-                        </h3>
+                        </h2>
                         <ul className="grid gap-3 md:grid-cols-2">
                             {run.pickups.map((pickup) => (
                                 <li key={pickup.farmId} className={`rounded-2xl border bg-card p-4 ${pickup.collected ? "opacity-70" : ""}`}>
@@ -157,15 +159,15 @@ export default async function DeliveryRunPage({ searchParams }: { searchParams: 
                     </section>
 
                     <section aria-labelledby="drops" className="space-y-5">
-                        <h3 id="drops" className="flex items-center gap-2 text-lg font-semibold">
+                        <h2 id="drops" className="flex items-center gap-2 text-lg font-semibold">
                             <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-xs text-primary-foreground">2</span>
                             Drops
                             <span className="text-sm font-normal text-muted-foreground">· {counts.total}</span>
-                        </h3>
+                        </h2>
                         {run.drops.map((window) => (
                             <div key={window.key} className="space-y-3">
                                 <div className="flex items-baseline justify-between gap-3 border-b pb-2">
-                                    <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">{window.label}</p>
+                                    <p className="text-sm font-semibold">{window.label}</p>
                                     <p className="text-sm text-muted-foreground">{window.remaining === 0 ? "Done" : `${window.remaining} left`}</p>
                                 </div>
                                 <ul className="space-y-3">
@@ -178,7 +180,7 @@ export default async function DeliveryRunPage({ searchParams }: { searchParams: 
                                                 ? "Paid separately, nothing to collect"
                                                 : order.paymentMethod === "online" || order.paymentStatus === "paid"
                                                   ? "Paid"
-                                                  : `Collect ${formatPaise(order.totalPaise)} cash`;
+                                                  : `Collect ${formatPaise(order.totalPaise)} by cash or UPI`;
                                         return (
                                             <li
                                                 key={order.id}
@@ -212,7 +214,7 @@ export default async function DeliveryRunPage({ searchParams }: { searchParams: 
                                                             {normalizeIndianMobile(order.buyer.phone) && (
                                                                 <a
                                                                     href={`tel:${normalizeIndianMobile(order.buyer.phone)}`}
-                                                                    className="inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-sm font-medium hover:bg-muted"
+                                                                    className="inline-flex h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-medium hover:bg-muted"
                                                                     aria-label={`Call ${who} on ${formatIndianMobile(order.buyer.phone)}`}
                                                                 >
                                                                     <Phone className="h-4 w-4" />
@@ -230,7 +232,7 @@ export default async function DeliveryRunPage({ searchParams }: { searchParams: 
                                                                     Directions
                                                                 </a>
                                                             )}
-                                                            <BrokerOrderActions orderId={order.id} status={order.status} needsCode={order.hasDeliveryCode} size="lg" />
+                                                            <BrokerOrderActions orderId={order.id} status={order.status} needsCode={order.hasDeliveryCode} sampleCode={codes[order.id]} />
                                                         </div>
                                                     )}
                                                 </div>

@@ -1,8 +1,9 @@
-import { and, asc, desc, eq, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, lte, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/db/client";
 import { farms, listings, orderItems, payouts } from "@/db/schema";
 import { DomainError } from "./errors";
+import { farmsIn, type World } from "./world";
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
@@ -59,25 +60,31 @@ export async function getPayoutsForFarmer(db: Database, farmerId: string) {
     };
 }
 
-/** Pending payouts due on or before a date, oldest first, for whoever settles with farmers. */
-export async function getDuePayouts(db: Database, onOrBefore: string) {
+/** Pending payouts in one world due on or before a date, oldest first, for whoever settles with farmers. */
+export async function getDuePayouts(db: Database, onOrBefore: string, world: World) {
     return db
         .select({ payout: payouts, farmName: farms.name })
         .from(payouts)
         .innerJoin(farms, eq(payouts.farmId, farms.id))
-        .where(and(eq(payouts.status, "pending"), lte(payouts.dueOn, onOrBefore)))
+        .where(and(eq(payouts.status, "pending"), lte(payouts.dueOn, onOrBefore), farmsIn(world)))
         .orderBy(asc(payouts.dueOn), asc(farms.name));
 }
 
 export const markPaidSchema = z.object({ reference: z.string().trim().min(3, "Add the UPI or bank reference.").max(80) });
 
 /** Records that a payout was sent, with its UPI or bank reference. */
-export async function markPayoutPaid(db: Database, payoutId: string, input: z.input<typeof markPaidSchema>, now = new Date()) {
+export async function markPayoutPaid(db: Database, payoutId: string, input: z.input<typeof markPaidSchema>, world: World, now = new Date()) {
     const { reference } = markPaidSchema.parse(input);
     const [updated] = await db
         .update(payouts)
         .set({ status: "paid", paidAt: now, reference })
-        .where(and(eq(payouts.id, payoutId), eq(payouts.status, "pending")))
+        .where(
+            and(
+                eq(payouts.id, payoutId),
+                eq(payouts.status, "pending"),
+                inArray(payouts.farmId, db.select({ id: farms.id }).from(farms).where(farmsIn(world)))
+            )
+        )
         .returning();
     if (!updated) throw new DomainError("not_found", "That payout isn't waiting to be paid.");
     return updated;

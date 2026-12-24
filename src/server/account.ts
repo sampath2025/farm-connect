@@ -1,22 +1,33 @@
-import { and, eq, inArray, isNotNull, ne, notInArray } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, ne, notInArray, or } from "drizzle-orm";
 import type { Database } from "@/db/client";
 import {
     accounts,
     addresses,
     deliveries,
+    farmBlocks,
     farms,
+    listingReports,
     listings,
     orderEvents,
     orderItems,
     orders,
     payouts,
+    recoveryCodes,
     restaurants,
     sessions,
+    signInLockouts,
+    supportMessages,
     users,
     verifications,
 } from "@/db/schema";
-import { DEMO_USER_IDS } from "@/db/seed";
+import { isSampleUser } from "@/lib/demo";
+import { TERMS_VERSION } from "@/lib/terms";
 import { DomainError } from "./errors";
+
+/** Records that someone agreed to today's terms, for accounts made before there were any. */
+export async function acceptTerms(db: Database, userId: string, now = new Date()) {
+    await db.update(users).set({ termsVersion: TERMS_VERSION, termsAcceptedAt: now }).where(eq(users.id, userId));
+}
 
 const OPEN_STATUSES = ["pending", "confirmed", "out_for_delivery"] as const;
 
@@ -28,8 +39,8 @@ const OPEN_STATUSES = ["pending", "confirmed", "out_for_delivery"] as const;
  * them, because farmers' payouts and delivery records depend on those orders.
  */
 export async function deleteAccount(db: Database, userId: string) {
-    if (DEMO_USER_IDS.includes(userId)) {
-        throw new DomainError("forbidden", "Demo accounts are shared with every visitor, so they can't be deleted.");
+    if (isSampleUser(userId)) {
+        throw new DomainError("forbidden", "The sample accounts are shared with every visitor, so they can't be deleted. Sign up for your own account to try it.");
     }
     const [user] = await db.select().from(users).where(eq(users.id, userId));
     if (!user) throw new DomainError("not_found", "That account doesn't exist.");
@@ -74,13 +85,15 @@ export async function deleteAccount(db: Database, userId: string) {
         .where(and(eq(orders.buyerId, userId), eq(orders.paymentMethod, "credit"), eq(orders.paymentStatus, "unpaid"), ne(orders.status, "cancelled")))
         .limit(1);
     if (unpaid) {
-        throw new DomainError("account_in_use", "You still have pay-later orders to pay for. Settle them first, then delete your account.");
+        throw new DomainError("account_in_use", "You still have an earlier order to pay for. Settle it first, then delete your account.");
     }
 
     const hasHistory = await hasOrderHistory(db, userId, farmIds, listingIds);
 
     await db.transaction(async (tx) => {
         await tx.delete(verifications).where(eq(verifications.identifier, user.email));
+        await tx.delete(signInLockouts).where(inArray(signInLockouts.email, [user.email, `recovery:${user.email}`]));
+        await tx.delete(supportMessages).where(or(eq(supportMessages.userId, userId), eq(supportMessages.email, user.email)));
         if (!hasHistory) {
             // Sessions, sign-in, addresses, farms, listings and restaurants all go with the user row.
             await tx.delete(users).where(eq(users.id, userId));
@@ -89,6 +102,9 @@ export async function deleteAccount(db: Database, userId: string) {
 
         await tx.delete(sessions).where(eq(sessions.userId, userId));
         await tx.delete(accounts).where(eq(accounts.userId, userId));
+        await tx.delete(recoveryCodes).where(eq(recoveryCodes.userId, userId));
+        await tx.delete(farmBlocks).where(eq(farmBlocks.userId, userId));
+        await tx.delete(listingReports).where(eq(listingReports.reporterId, userId));
         await tx
             .update(users)
             .set({
@@ -97,12 +113,13 @@ export async function deleteAccount(db: Database, userId: string) {
                 emailVerified: false,
                 phone: null,
                 image: null,
+                partnerApprovedAt: null,
                 updatedAt: new Date(),
             })
             .where(eq(users.id, userId));
 
         if (farmIds.length) {
-            await tx.update(listings).set({ status: "expired" }).where(inArray(listings.farmId, farmIds));
+            await tx.update(listings).set({ status: "expired", description: null }).where(inArray(listings.farmId, farmIds));
             await tx.update(farms).set({ name: "Closed farm", description: null, addressId: null }).where(inArray(farms.id, farmIds));
         }
         await tx.update(restaurants).set({ name: "Closed restaurant", cuisine: null, addressId: null }).where(eq(restaurants.ownerId, userId));

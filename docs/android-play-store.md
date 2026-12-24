@@ -101,7 +101,8 @@ Until this is done the app still works, but shows a small URL bar at the top.
 
 1. **Create a developer account** at play.google.com/console: a one-time US$25 fee and identity checks.
 2. **Closed testing first.** New personal accounts must run a closed test with at least 12 testers who
-   stay opted in for 14 days in a row before Play allows a production release.
+   stay opted in for 14 days in a row before Play allows a production release. The steps are in
+   [android/store/README.md](../android/store/README.md#closed-testing-before-the-first-public-release).
 3. **Store listing, privacy policy and app content forms:** everything to paste and upload is in
    [android/store/README.md](../android/store/README.md).
 

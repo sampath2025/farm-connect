@@ -11,7 +11,13 @@ export type DomainErrorCode =
     | "invalid_transition"
     | "credit_unavailable"
     | "wrong_delivery_code"
-    | "account_in_use";
+    | "account_in_use"
+    | "not_ready_yet"
+    | "price_changed"
+    | "not_open_yet"
+    | "terms_needed"
+    | "not_allowed"
+    | "too_many";
 
 /** An expected business-rule failure that can be shown to the user. */
 export class DomainError extends Error {

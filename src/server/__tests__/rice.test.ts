@@ -17,7 +17,7 @@ afterEach(async () => {
 
 describe("rice bags from the farm", () => {
     it("lists only rice sold by the bag, with its bag size and price per kg", async () => {
-        const rice = await getMarketplaceListings(handle.db, { buyerType: "household", riceBags: true });
+        const rice = await getMarketplaceListings(handle.db, "c1", { buyerType: "household", riceBags: true });
         expect(rice.map((l) => l.id).sort()).toEqual(["l10", "l11", "l9"]);
         expect(rice.every((l) => l.product.unit === "bag" && l.packSizeKg !== null)).toBe(true);
 
@@ -29,7 +29,7 @@ describe("rice bags from the farm", () => {
     });
 
     it("keeps rice bags in the main marketplace too", async () => {
-        const all = await getMarketplaceListings(handle.db, { buyerType: "restaurant" });
+        const all = await getMarketplaceListings(handle.db, "u2", { buyerType: "restaurant" });
         expect(all.some((l) => l.id === "l9")).toBe(true);
         expect(all.find((l) => l.id === "l2")?.packSizeKg).toBeNull();
     });

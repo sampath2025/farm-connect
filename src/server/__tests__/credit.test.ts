@@ -26,10 +26,10 @@ const restaurantOrder = (quantity: number, paymentMethod?: "cash_on_delivery" | 
 
 /** An order placed before pay later was retired: placed as cash, then turned into an unpaid pay-later one. */
 async function earlierPayLaterOrder(quantity: number, placedAt = NOW) {
-    const order = await placeOrder(handle.db, restaurantOrder(quantity), placedAt);
+    const order = await placeOrder(handle.db, restaurantOrder(quantity), NOW);
     const [updated] = await handle.db
         .update(orders)
-        .set({ paymentMethod: "credit", paymentDueOn: creditDueOn(placedAt) })
+        .set({ paymentMethod: "credit", paymentDueOn: creditDueOn(placedAt), createdAt: placedAt })
         .where(eq(orders.id, order.id))
         .returning();
     return updated;
@@ -82,12 +82,12 @@ describe("collecting earlier pay-later orders", () => {
         const delivered = await updateOrderStatus(handle.db, order.id, "delivered");
         expect(delivered.paymentStatus).toBe("unpaid");
 
-        expect((await getCreditReceivables(handle.db)).map((r) => r.order.id)).toEqual([order.id]);
-        await markCreditPaid(handle.db, [order.id], NOW);
+        expect((await getCreditReceivables(handle.db, "sample")).map((r) => r.order.id)).toEqual([order.id]);
+        await markCreditPaid(handle.db, [order.id], "sample", NOW);
         const [after] = await handle.db.select().from(orders).where(eq(orders.id, order.id));
         expect(after.paymentStatus).toBe("paid");
         expect((await getCreditSummary(handle.db, "r-u2", "2026-12-01")).outstandingPaise).toBe(0);
-        await expect(markCreditPaid(handle.db, [order.id])).rejects.toMatchObject({ code: "not_found" });
+        await expect(markCreditPaid(handle.db, [order.id], "sample")).rejects.toMatchObject({ code: "not_found" });
     });
 
     it("drops a cancelled earlier order from what is owed", async () => {

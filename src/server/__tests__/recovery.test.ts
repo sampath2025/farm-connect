@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { recoveryRequests, users } from "@/db/schema";
 import { createAuth } from "../auth";
+import { TERMS_VERSION } from "@/lib/terms";
 import type { Email } from "../email";
 import { RECOVERY_PER_HOUR, requestPinResetByPhone, savePhone } from "../recovery";
 import { freshDatabase } from "./helpers";
@@ -13,7 +14,7 @@ async function setup() {
     const sent: Email[] = [];
     const auth = createAuth(handle.db, { nextCookies: false, secret: SECRET, sendEmail: async (email) => void sent.push(email) });
     const signUp = async (name: string, email: string, pin: string) => {
-        const { user } = await auth.api.signUpEmail({ body: { name, email, password: pin } });
+        const { user } = await auth.api.signUpEmail({ body: { name, email, password: pin, termsVersion: TERMS_VERSION } });
         return user.id;
     };
     return { ...handle, auth, sent, signUp };
@@ -95,7 +96,7 @@ describe("recovering an account from the mobile number given at checkout", () =>
     it("keeps phone numbers in one form however they reach the account", async () => {
         const { db, auth, close } = await setup();
         const { user } = await auth.api.signUpEmail({
-            body: { name: "Imran", email: "imran@example.com", password: "4444", phone: "98480 12345" } as never,
+            body: { name: "Imran", email: "imran@example.com", password: "4444", phone: "98480 12345", termsVersion: TERMS_VERSION } as never,
         });
         const [row] = await db.select().from(users).where(eq(users.id, user.id));
         expect(row.phone).toBe("+919848012345");

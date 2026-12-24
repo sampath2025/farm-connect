@@ -31,7 +31,7 @@ export function PinInput({
                 onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, PIN_LENGTH))}
                 title="4 digits"
                 placeholder="••••"
-                className="flex h-12 w-full rounded-md border border-input bg-background px-3 text-center text-2xl tracking-[0.6em] placeholder:text-muted-foreground/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                className="flex h-12 w-full rounded-xl border border-input bg-card px-3 text-center text-2xl tracking-[0.6em] placeholder:text-muted-foreground/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             />
         </label>
     );

@@ -27,7 +27,7 @@ describe("farmer listings", () => {
         expect(updated.basePricePaise).toBe(3600);
 
         await archiveListing(handle.db, "u1", created.id);
-        const market = await getMarketplaceListings(handle.db);
+        const market = await getMarketplaceListings(handle.db, "u2");
         expect(market.find((l) => l.id === created.id)).toBeUndefined();
         expect((await getListingsForFarmer(handle.db, "u1")).some((r) => r.listing.id === created.id)).toBe(true);
     });

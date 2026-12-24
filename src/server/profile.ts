@@ -1,15 +1,16 @@
-import { and, asc, eq, gt, lt, sql } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/db/client";
-import { addresses, deliverySlots, deliveryZones, farms, restaurants } from "@/db/schema";
+import { addresses, deliveryZones, farms, restaurants } from "@/db/schema";
+import { checkListingText } from "@/lib/listing-rules";
 import { DomainError } from "./errors";
 
 export const addressInputSchema = z.object({
     label: z.string().trim().min(1).max(40).default("Home"),
-    line1: z.string().trim().min(3).max(200),
+    line1: z.string().trim().min(3, "Enter the house or street.").max(200),
     line2: z.string().trim().max(200).optional(),
-    city: z.string().trim().min(2).max(80),
-    state: z.string().trim().min(2).max(80),
+    city: z.string().trim().min(2, "Enter the town or city.").max(80),
+    state: z.string().trim().min(2, "Enter the state.").max(80),
     pincode: z.string().trim().regex(/^\d{6}$/, "Enter a 6-digit PIN code."),
 });
 export type AddressInput = z.input<typeof addressInputSchema>;
@@ -35,6 +36,12 @@ export async function addAddress(db: Database, userId: string, input: AddressInp
     return { address, zone };
 }
 
+/** PIN codes we deliver to, by town, so people can check before they type a whole address. */
+export async function getServedAreas(db: Database) {
+    const zones = await db.select({ city: deliveryZones.city, pincodes: deliveryZones.pincodes }).from(deliveryZones).orderBy(asc(deliveryZones.name));
+    return zones.map((zone) => ({ city: zone.city, pincodes: [...zone.pincodes].sort() }));
+}
+
 /** A user's addresses with the zone (fee and free-delivery threshold) that covers each. */
 export async function getAddresses(db: Database, userId: string) {
     return db.query.addresses.findMany({
@@ -44,34 +51,21 @@ export async function getAddresses(db: Database, userId: string) {
     });
 }
 
-/** Home-delivery slots in a zone that haven't started and still have room. */
-export async function getAvailableSlots(db: Database, zoneId: string, now = new Date()) {
-    return db
-        .select()
-        .from(deliverySlots)
-        .where(
-            and(
-                eq(deliverySlots.zoneId, zoneId),
-                gt(deliverySlots.startsAt, now),
-                lt(deliverySlots.booked, deliverySlots.capacity)
-            )
-        )
-        .orderBy(asc(deliverySlots.startsAt));
-}
-
 export async function getFarmsForOwner(db: Database, ownerId: string) {
     return db.select().from(farms).where(eq(farms.ownerId, ownerId)).orderBy(asc(farms.createdAt));
 }
 
 export const farmInputSchema = z.object({
-    name: z.string().trim().min(2).max(120),
-    district: z.string().trim().min(2).max(80),
-    state: z.string().trim().min(2).max(80),
+    name: z.string().trim().min(2, "Give your farm a name.").max(80, "Keep the farm name under 80 letters."),
+    district: z.string().trim().min(2, "Enter the district.").max(80),
+    state: z.string().trim().min(2, "Enter the state.").max(80),
     certifiedOrganic: z.boolean().default(false),
 });
 
 export async function createFarm(db: Database, ownerId: string, input: z.input<typeof farmInputSchema>) {
     const data = farmInputSchema.parse(input);
+    const problem = checkListingText(data.name);
+    if (problem) throw new DomainError("invalid_input", problem);
     const [farm] = await db.insert(farms).values({ ...data, ownerId }).returning();
     return farm;
 }

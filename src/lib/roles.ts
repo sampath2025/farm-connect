@@ -1,13 +1,16 @@
 export const ROLES = ["farmer", "restaurant", "customer", "broker", "admin"] as const;
 export type Role = (typeof ROLES)[number];
 
-/** Roles anyone can pick when creating an account. Delivery partners and admins are added by an admin. */
-export const SELF_SIGNUP_ROLES = ["farmer", "restaurant", "customer"] as const satisfies readonly Role[];
+/**
+ * Roles anyone can pick when creating an account. A delivery partner sees no orders until FarmConnect
+ * approves them (see src/server/partners.ts), and admins are never made by signing up.
+ */
+export const SELF_SIGNUP_ROLES = ["customer", "restaurant", "farmer", "broker"] as const satisfies readonly Role[];
 
 export const ROLE_LABELS: Record<Role, string> = {
     farmer: "Farmer",
     restaurant: "Restaurant",
-    customer: "Home delivery customer",
+    customer: "Home delivery",
     broker: "Delivery partner",
     admin: "Admin",
 };
@@ -20,8 +23,9 @@ export function homeFor(role: string): string {
         case "restaurant":
             return "/restaurant";
         case "broker":
-        case "admin":
             return "/broker";
+        case "admin":
+            return "/admin";
         default:
             return "/shop";
     }

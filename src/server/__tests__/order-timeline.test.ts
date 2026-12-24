@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DbHandle } from "@/db/client";
 import { buildTimeline } from "@/lib/order-timeline";
 import { advanceOrderAsBroker, cancelOrderAsBuyer, getOrderForBuyer, getOrdersForBuyer, placeOrder } from "../orders";
-import { getAvailableSlots } from "../profile";
+import { getAvailableSlots } from "../slots";
 import { freshDatabase } from "./helpers";
 
 let handle: DbHandle;
@@ -19,7 +19,7 @@ afterEach(async () => {
 });
 
 async function homeOrder() {
-    const slots = await getAvailableSlots(handle.db, "z-nzb", NOW);
+    const slots = await getAvailableSlots(handle.db, "z-nzb", "sample", NOW);
     return placeOrder(handle.db, { buyerId: "c1", buyerType: "household", deliveryAddressId: "a-c1b", deliverySlotId: slots[0].id, items: [{ listingId: "l4", quantity: 2 }] }, NOW);
 }
 

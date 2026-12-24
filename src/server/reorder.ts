@@ -1,8 +1,9 @@
 import { and, eq, inArray } from "drizzle-orm";
 import type { Database } from "@/db/client";
-import { listings, orderItems, orders, products } from "@/db/schema";
+import { farms, listings, orderItems, orders, products } from "@/db/schema";
 import { unitPricePaise } from "@/lib/pricing";
 import { DomainError } from "./errors";
+import { listingsFor } from "./listings";
 
 export interface ReorderLine {
     listingId: string;
@@ -12,6 +13,7 @@ export interface ReorderLine {
     pricePaise: number;
     minOrder: number;
     quantityAvailable: number;
+    availableFrom: string;
     quantity: number;
 }
 
@@ -25,12 +27,22 @@ export async function getReorderLines(db: Database, buyerId: string, orderId: st
     if (!order) throw new DomainError("not_found", "Order not found.");
 
     const items = await db.select().from(orderItems).where(eq(orderItems.orderId, orderId));
+    const wanted = items.map((i) => i.listingId);
     const rows = await db
         .select({ listing: listings, product: products })
         .from(listings)
         .innerJoin(products, eq(listings.productId, products.id))
-        .where(inArray(listings.id, items.map((i) => i.listingId)));
+        .where(inArray(listings.id, wanted));
     const byId = new Map(rows.map((row) => [row.listing.id, row]));
+    const forSale = new Set(
+        (
+            await db
+                .select({ id: listings.id })
+                .from(listings)
+                .innerJoin(farms, eq(listings.farmId, farms.id))
+                .where(and(inArray(listings.id, wanted), listingsFor(db, buyerId)))
+        ).map((row) => row.id)
+    );
 
     const lines: ReorderLine[] = [];
     const unavailable: string[] = [];
@@ -39,7 +51,7 @@ export async function getReorderLines(db: Database, buyerId: string, orderId: st
         if (!row) continue;
         const { listing, product } = row;
         const minOrder = order.buyerType === "restaurant" ? listing.minOrderRestaurant : listing.minOrderHousehold;
-        if (listing.status !== "active" || listing.quantityAvailable < minOrder) {
+        if (!forSale.has(listing.id) || listing.quantityAvailable < minOrder) {
             unavailable.push(listing.title);
             continue;
         }
@@ -51,6 +63,7 @@ export async function getReorderLines(db: Database, buyerId: string, orderId: st
             pricePaise: unitPricePaise(listing.basePricePaise, order.buyerType),
             minOrder,
             quantityAvailable: listing.quantityAvailable,
+            availableFrom: listing.availableFrom,
             quantity: Math.min(Math.max(item.quantity, minOrder), listing.quantityAvailable),
         });
     }

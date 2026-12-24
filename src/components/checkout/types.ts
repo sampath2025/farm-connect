@@ -11,3 +11,9 @@ export interface CheckoutSlot {
     endsAt: string;
     spotsLeft: number;
 }
+
+/** A town we deliver to and its PIN codes. */
+export interface ServedArea {
+    city: string;
+    pincodes: string[];
+}

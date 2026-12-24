@@ -1,17 +1,19 @@
 import Link from "next/link";
-import { AlertCircle, ArrowRight, CheckCircle2, Home, Route, Store, Truck, TrendingUp } from "lucide-react";
+import { Home, Route, Store } from "lucide-react";
 import { BrokerOrderActions } from "@/components/broker/order-actions";
 import { MarkCreditPaid } from "@/components/credit/mark-credit-paid";
 import { shortOrderId } from "@/components/orders/orders-list";
 import { StatusBadge } from "@/components/orders/status-badge";
 import { PayFarmerForm } from "@/components/payouts/pay-farmer-form";
+import { Button } from "@/components/ui/button";
 import { db } from "@/db";
 import { describeDeliveryDate } from "@/lib/delivery-date";
 import { formatPaise } from "@/lib/pricing";
 import { getCreditReceivables } from "@/server/credit";
-import { getOpenOrders, getOrderCountsByStatus } from "@/server/orders";
+import { getOpenOrders, getOrderCountsByStatus, getSampleCodes } from "@/server/orders";
 import { getDuePayouts, payoutDueOn } from "@/server/payouts";
-import { requireRole } from "@/server/session";
+import { requireDeliveryPartner } from "@/server/session";
+import { worldOf } from "@/server/world";
 
 export const dynamic = "force-dynamic";
 
@@ -20,150 +22,151 @@ const dateFormat = new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "nu
 const dueFormat = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
 
 export default async function BrokerPage() {
-    await requireRole(["broker"], "/broker");
-    const today = payoutDueOn(new Date(), 0);
-    const [orders, counts, duePayouts, receivables] = await Promise.all([getOpenOrders(db), getOrderCountsByStatus(db), getDuePayouts(db, today), getCreditReceivables(db)]);
+    const user = await requireDeliveryPartner("/broker");
+    const world = worldOf(user.id);
+    const now = new Date();
+    const today = payoutDueOn(now, 0);
+    const [orders, counts, duePayouts, receivables, codes] = await Promise.all([
+        getOpenOrders(db, world),
+        getOrderCountsByStatus(db, world),
+        getDuePayouts(db, today, world),
+        getCreditReceivables(db, world),
+        getSampleCodes(db, world),
+    ]);
     const dueTotal = duePayouts.reduce((sum, { payout }) => sum + payout.amountPaise, 0);
 
-    const openValue = orders.reduce((sum, o) => sum + o.totalPaise, 0);
-    const openMargin = orders.reduce((sum, o) => sum + o.marginPaise + o.deliveryFeePaise + o.smallCartFeePaise, 0);
-
     const kpis = [
-        { label: "Open order value", value: formatPaise(openValue), note: `${formatPaise(openMargin)} margin and fees`, icon: TrendingUp },
-        { label: "Waiting to confirm", value: counts.pending ?? 0, icon: AlertCircle, tone: "text-orange-600" },
-        { label: "On the road", value: (counts.confirmed ?? 0) + (counts.out_for_delivery ?? 0), icon: Truck },
-        { label: "Delivered", value: counts.delivered ?? 0, icon: CheckCircle2 },
+        { label: "To confirm", value: counts.pending ?? 0 },
+        { label: "To pick up", value: counts.confirmed ?? 0 },
+        { label: "On the way", value: counts.out_for_delivery ?? 0 },
+        { label: "Delivered", value: counts.delivered ?? 0 },
     ];
 
     return (
         <div className="space-y-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                    <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Deliveries</h2>
-                    <p className="text-muted-foreground">Confirm orders, dispatch them and mark them delivered.</p>
+                    <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Deliveries</h1>
+                    <p className="mt-1 text-sm text-muted-foreground sm:text-base">Confirm orders, collect them from the farms and hand them over.</p>
                 </div>
-                <Link
-                    href="/broker/run"
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-                >
-                    <Route className="h-4 w-4" />
-                    Open today&apos;s run
-                    <ArrowRight className="h-4 w-4" />
-                </Link>
+                <Button asChild>
+                    <Link href="/broker/run">
+                        <Route className="h-4 w-4" /> Open the delivery run
+                    </Link>
+                </Button>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {kpis.map(({ label, value, note, icon: Icon, tone }) => (
-                    <div key={label} className="p-6 rounded-xl border bg-card shadow-sm">
-                        <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                            <Icon className="h-4 w-4" /> {label}
-                        </div>
-                        <div className={`text-2xl font-bold mt-2 ${tone ?? ""}`}>{value}</div>
-                        {note && <div className="text-xs text-muted-foreground mt-1">{note}</div>}
+            <dl className="grid grid-cols-4 divide-x rounded-2xl border bg-card py-4 text-center">
+                {kpis.map(({ label, value }) => (
+                    <div key={label} className="flex flex-col-reverse px-1">
+                        <dt className="text-xs text-muted-foreground sm:text-sm">{label}</dt>
+                        <dd className="text-2xl font-bold tabular-nums">{value}</dd>
                     </div>
                 ))}
-            </div>
+            </dl>
 
-            <div className="border rounded-xl bg-card shadow-sm">
-                <div className="p-6 border-b">
-                    <h3 className="font-semibold">Open orders</h3>
-                </div>
+            <section aria-labelledby="open-orders" className="rounded-2xl border bg-card">
+                <h2 id="open-orders" className="border-b px-4 py-3.5 font-semibold sm:px-5">
+                    Open orders
+                </h2>
                 {orders.length === 0 ? (
-                    <p className="p-6 text-sm text-muted-foreground">Nothing to deliver right now.</p>
+                    <p className="px-5 py-8 text-center text-sm text-muted-foreground">Nothing to deliver right now. New orders show up here as soon as they&apos;re placed.</p>
                 ) : (
                     <ul className="divide-y">
                         {orders.map((order) => {
                             const Icon = order.buyerType === "restaurant" ? Store : Home;
                             const who = order.restaurant?.name ?? order.deliveryAddress.label;
                             return (
-                                <li key={order.id} className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                                    <div className="min-w-0">
-                                        <div className="flex items-center gap-2 font-medium">
-                                            <Icon className="h-4 w-4 text-muted-foreground" />#{shortOrderId(order.id)} · {who}
+                                <li key={order.id} className="flex flex-col gap-3 p-4 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
+                                    <div className="min-w-0 space-y-1 text-sm">
+                                        <p className="flex flex-wrap items-center gap-2 text-base font-semibold">
+                                            <Icon aria-hidden className="h-4 w-4 text-muted-foreground" />
+                                            {who}
                                             <StatusBadge status={order.status} />
-                                        </div>
-                                        <div className="text-sm text-muted-foreground">
-                                            {order.deliveryAddress.line1}, {order.deliveryAddress.city} {order.deliveryAddress.pincode}
-                                        </div>
-                                        <div className="text-sm text-muted-foreground">
+                                        </p>
+                                        <p className="font-medium">
                                             {order.deliverySlot
-                                                ? `Slot ${dateFormat.format(order.deliverySlot.startsAt)}`
+                                                ? dateFormat.format(order.deliverySlot.startsAt)
                                                 : order.deliveryDate
-                                                  ? `Morning route, ${describeDeliveryDate(order.deliveryDate)}`
-                                                  : "Bulk route"} ·{" "}
-                                            {order.items.map((i) => `${i.listing.title} × ${i.quantity}`).join(", ")}
-                                        </div>
-                                        {order.notes && <div className="text-xs mt-1">Note: {order.notes}</div>}
+                                                  ? `Morning route, ${describeDeliveryDate(order.deliveryDate, now)}`
+                                                  : "Bulk route"}
+                                        </p>
+                                        <p className="text-muted-foreground">
+                                            {order.deliveryAddress.line1}, {order.deliveryAddress.city} {order.deliveryAddress.pincode}
+                                        </p>
+                                        <p className="text-muted-foreground">{order.items.map((i) => `${i.listing.title} × ${i.quantity}`).join(", ")}</p>
+                                        {order.notes && <p>Note: {order.notes}</p>}
+                                        <p className="text-xs text-muted-foreground">
+                                            #{shortOrderId(order.id)} · {order.paymentMethod === "credit" ? "Paid separately" : `Collect ${formatPaise(order.totalPaise)}`}
+                                        </p>
                                     </div>
-                                    <div className="flex items-center gap-4 lg:flex-shrink-0">
-                                        <div className="text-right">
-                                            <div className="font-bold tabular-nums">{formatPaise(order.totalPaise)}</div>
-                                            <div className="text-xs text-muted-foreground">{order.paymentMethod === "credit" ? "Earlier order, paid separately" : "Cash on delivery"}</div>
-                                        </div>
-                                        <BrokerOrderActions orderId={order.id} status={order.status} needsCode={order.hasDeliveryCode} />
+                                    <div className="lg:shrink-0">
+                                        <BrokerOrderActions orderId={order.id} status={order.status} needsCode={order.hasDeliveryCode} sampleCode={codes[order.id]} />
                                     </div>
                                 </li>
                             );
                         })}
                     </ul>
                 )}
-            </div>
+            </section>
 
-            <div className="border rounded-xl bg-card shadow-sm">
-                <div className="p-6 border-b flex flex-wrap items-baseline justify-between gap-2">
-                    <h3 className="font-semibold">Farmer payouts due</h3>
-                    <span className="text-sm text-muted-foreground">{formatPaise(dueTotal)} to send today</span>
+            <section aria-labelledby="farmer-payments" className="rounded-2xl border bg-card">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 border-b px-4 py-3.5 sm:px-5">
+                    <h2 id="farmer-payments" className="font-semibold">
+                        Farmers to pay
+                    </h2>
+                    {dueTotal > 0 && <span className="text-sm text-muted-foreground">{formatPaise(dueTotal)} due</span>}
                 </div>
                 {duePayouts.length === 0 ? (
-                    <p className="p-6 text-sm text-muted-foreground">No farmer is waiting to be paid.</p>
+                    <p className="px-5 py-8 text-center text-sm text-muted-foreground">No farmer is waiting to be paid.</p>
                 ) : (
-                    <ul className="divide-y">
-                        {duePayouts.map(({ payout, farmName }) => (
-                            <li key={payout.id} className="p-4 flex flex-wrap items-center justify-between gap-3 text-sm">
-                                <div>
-                                    <div className="font-medium">{farmName}</div>
-                                    <div className="text-muted-foreground">
-                                        Order #{shortOrderId(payout.orderId)} · due {payout.dueOn}
+                    <>
+                        <p className="px-4 pt-3 text-sm text-muted-foreground sm:px-5">Pay each farm the way you agreed with them, outside FarmConnect, then note the reference here.</p>
+                        <ul className="divide-y">
+                            {duePayouts.map(({ payout, farmName }) => (
+                                <li key={payout.id} className="flex flex-col gap-3 p-4 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                                    <div>
+                                        <p className="font-medium">
+                                            {farmName} · <span className="tabular-nums">{formatPaise(payout.amountPaise)}</span>
+                                        </p>
+                                        <p className="text-muted-foreground">
+                                            Order #{shortOrderId(payout.orderId)}, due {dueFormat.format(new Date(`${payout.dueOn}T00:00:00Z`))}
+                                        </p>
                                     </div>
+                                    <PayFarmerForm payoutId={payout.id} />
+                                </li>
+                            ))}
+                        </ul>
+                    </>
+                )}
+            </section>
+
+            {receivables.length > 0 && (
+                <section aria-labelledby="earlier" className="rounded-2xl border bg-card">
+                    <div className="border-b px-4 py-3.5 sm:px-5">
+                        <h2 id="earlier" className="font-semibold">
+                            Earlier orders still to collect
+                        </h2>
+                        <p className="text-sm text-muted-foreground">Placed before every order became pay on delivery. Record each payment when it arrives.</p>
+                    </div>
+                    <ul className="divide-y">
+                        {receivables.map(({ order, restaurantName }) => (
+                            <li key={order.id} className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm sm:px-5">
+                                <div>
+                                    <p className="font-medium">{restaurantName}</p>
+                                    <p className="text-muted-foreground">
+                                        Order #{shortOrderId(order.id)}
+                                        {order.paymentDueOn && `, due ${dueFormat.format(new Date(order.paymentDueOn))}`}
+                                    </p>
                                 </div>
                                 <div className="flex items-center gap-3">
-                                    <span className="font-bold tabular-nums">{formatPaise(payout.amountPaise)}</span>
-                                    <PayFarmerForm payoutId={payout.id} />
+                                    <span className="font-semibold tabular-nums">{formatPaise(order.totalPaise)}</span>
+                                    <MarkCreditPaid orderId={order.id} />
                                 </div>
                             </li>
                         ))}
                     </ul>
-                )}
-            </div>
-            {receivables.length > 0 && (
-                <div className="border rounded-xl bg-card shadow-sm">
-                    <div className="p-6 border-b">
-                        <h3 className="font-semibold">Earlier orders still to collect</h3>
-                        <p className="text-sm text-muted-foreground">Orders placed before every order became pay on delivery. Record each payment when it arrives.</p>
-                    </div>
-                    <ul className="divide-y">
-                        {receivables.map(({ order, restaurantName }) => {
-                            const overdue = order.paymentDueOn !== null && order.paymentDueOn < today;
-                            return (
-                                <li key={order.id} className="p-4 flex flex-wrap items-center justify-between gap-3 text-sm">
-                                    <div>
-                                        <div className="font-medium">
-                                            #{shortOrderId(order.id)} · {restaurantName}
-                                        </div>
-                                        <div className={overdue ? "text-red-600" : "text-muted-foreground"}>
-                                            {overdue ? "Overdue since " : "Due "}
-                                            {order.paymentDueOn ? dueFormat.format(new Date(order.paymentDueOn)) : "on delivery"}
-                                        </div>
-                                    </div>
-                                    <div className="flex items-center gap-3">
-                                        <span className="font-semibold tabular-nums">{formatPaise(order.totalPaise)}</span>
-                                        <MarkCreditPaid orderId={order.id} />
-                                    </div>
-                                </li>
-                            );
-                        })}
-                    </ul>
-                </div>
+                </section>
             )}
         </div>
     );

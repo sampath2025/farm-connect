@@ -1,35 +1,40 @@
 import { CheckoutForm } from "@/components/checkout/checkout-form";
 import { db } from "@/db";
-import { CUTOFF_HOUR_IST, describeDeliveryDate, nextRouteDate } from "@/lib/delivery-date";
-import { getCheckoutData } from "@/server/checkout";
-import { demoAccountFor } from "@/lib/demo";
+import { describeDeliveryDate, nextRouteDate } from "@/lib/delivery-date";
+import { isSampleUser } from "@/lib/demo";
 import { formatIndianMobile } from "@/lib/phone";
+import { getCheckoutData } from "@/server/checkout";
+import { deliveryIsOpen } from "@/server/partners";
+import { getServedAreas } from "@/server/profile";
 import { requireRole } from "@/server/session";
+import { worldOf } from "@/server/world";
 
 export const dynamic = "force-dynamic";
 
 export default async function CheckoutPage() {
     const user = await requireRole(["restaurant"], "/restaurant/checkout");
+    const sample = isSampleUser(user.id);
+    const [{ addresses, slotsByZone }, areas, open] = await Promise.all([getCheckoutData(db, user.id, false), getServedAreas(db), deliveryIsOpen(db, worldOf(user.id))]);
     const now = new Date();
-    const { addresses, slotsByZone } = await getCheckoutData(db, user.id, false);
     const routeDate = nextRouteDate(now);
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-5">
             <div>
-                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Checkout</h2>
-                <p className="text-sm sm:text-base text-muted-foreground">
-                    Arrives {describeDeliveryDate(routeDate)} morning on the delivery route, included in the price. Orders close at{" "}
-                    {CUTOFF_HOUR_IST - 12} pm the night before.
-                </p>
+                <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Checkout</h1>
+                <p className="mt-1 text-sm text-muted-foreground sm:text-base">Arrives {describeDeliveryDate(routeDate, now)} morning. Orders close at 10 pm the evening before.</p>
             </div>
             <CheckoutForm
                 buyerType="restaurant"
                 addresses={addresses}
                 slotsByZone={slotsByZone}
+                areas={areas}
                 shopHref="/restaurant"
                 ordersHref="/restaurant/orders"
-                savedPhone={demoAccountFor(user.email) ? "" : formatIndianMobile(user.phone)}
+                savedPhone={sample ? "" : formatIndianMobile(user.phone)}
+                routeDate={routeDate}
+                sample={sample}
+                open={open}
             />
         </div>
     );
