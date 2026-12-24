@@ -98,7 +98,7 @@ export default async function BrokerPage() {
                                     <div className="flex items-center gap-4 lg:flex-shrink-0">
                                         <div className="text-right">
                                             <div className="font-bold tabular-nums">{formatPaise(order.totalPaise)}</div>
-                                            <div className="text-xs text-muted-foreground">{order.paymentMethod === "credit" ? "Pay later" : "Cash on delivery"}</div>
+                                            <div className="text-xs text-muted-foreground">{order.paymentMethod === "credit" ? "Earlier order, paid separately" : "Cash on delivery"}</div>
                                         </div>
                                         <BrokerOrderActions orderId={order.id} status={order.status} needsCode={order.hasDeliveryCode} />
                                     </div>
@@ -138,8 +138,8 @@ export default async function BrokerPage() {
             {receivables.length > 0 && (
                 <div className="border rounded-xl bg-card shadow-sm">
                     <div className="p-6 border-b">
-                        <h3 className="font-semibold">Pay-later payments to collect</h3>
-                        <p className="text-sm text-muted-foreground">Restaurants pay within 7 days. Record each payment when it arrives.</p>
+                        <h3 className="font-semibold">Earlier orders still to collect</h3>
+                        <p className="text-sm text-muted-foreground">Orders placed before every order became pay on delivery. Record each payment when it arrives.</p>
                     </div>
                     <ul className="divide-y">
                         {receivables.map(({ order, restaurantName }) => {

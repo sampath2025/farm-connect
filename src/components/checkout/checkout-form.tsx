@@ -20,17 +20,14 @@ interface CheckoutFormProps {
     slotsByZone: Record<string, CheckoutSlot[]>;
     shopHref: string;
     ordersHref: string;
-    /** Restaurants only: how much pay-later headroom is left and when it would be due. */
-    credit?: { availablePaise: number; overdue: boolean; dueOn: string };
     /** The number saved from an earlier order, shown ready to use. */
     savedPhone?: string;
 }
 
 const slotFormat = new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
-const dueFormat = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
 const timeFormat = new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
-export function CheckoutForm({ buyerType, addresses, slotsByZone, shopHref, ordersHref, credit, savedPhone = "" }: CheckoutFormProps) {
+export function CheckoutForm({ buyerType, addresses, slotsByZone, shopHref, ordersHref, savedPhone = "" }: CheckoutFormProps) {
     const router = useRouter();
     const { items, updateQuantity, removeFromCart, clearCart, subtotalPaise } = useCart();
     const household = buyerType === "household";
@@ -39,7 +36,6 @@ export function CheckoutForm({ buyerType, addresses, slotsByZone, shopHref, orde
     const [addressId, setAddressId] = useState(() => addresses.find(usable)?.id ?? "");
     const [slotId, setSlotId] = useState("");
     const [notes, setNotes] = useState("");
-    const [payLater, setPayLater] = useState(false);
     const [phone, setPhone] = useState(savedPhone);
     const phoneOk = normalizeIndianMobile(phone) !== null;
     const [addingAddress, setAddingAddress] = useState(addresses.length === 0);
@@ -51,7 +47,6 @@ export function CheckoutForm({ buyerType, addresses, slotsByZone, shopHref, orde
     const freeAbove = household ? address?.zone?.freeDeliveryAbovePaise : null;
     const smallCartFeePaise = smallCartFeeFor(subtotalPaise, buyerType);
     const totalPaise = subtotalPaise + deliveryFeePaise + smallCartFeePaise;
-    const creditFits = Boolean(credit && !credit.overdue && credit.availablePaise >= totalPaise);
 
     if (items.length === 0) {
         return (
@@ -64,7 +59,7 @@ export function CheckoutForm({ buyerType, addresses, slotsByZone, shopHref, orde
         );
     }
 
-    const canPlace = Boolean(address && usable(address) && phoneOk && (!household || slotId) && (!payLater || creditFits));
+    const canPlace = Boolean(address && usable(address) && phoneOk && (!household || slotId));
 
     function placeOrder() {
         startTransition(async () => {
@@ -73,12 +68,11 @@ export function CheckoutForm({ buyerType, addresses, slotsByZone, shopHref, orde
                 deliveryAddressId: addressId,
                 deliverySlotId: household ? slotId : undefined,
                 notes,
-                paymentMethod: payLater ? "credit" : "cash_on_delivery",
                 phone,
             });
             if (!result.ok) return void toast.error(result.error);
             clearCart();
-            toast.success(payLater ? "Order placed on pay later." : "Order placed. You'll pay on delivery.");
+            toast.success("Order placed. You'll pay on delivery.");
             // Straight to the new order's tracking page, where the delivery code is.
             router.push(`${ordersHref}/${result.data.orderId}`);
         });
@@ -202,32 +196,6 @@ export function CheckoutForm({ buyerType, addresses, slotsByZone, shopHref, orde
                     </section>
                 )}
 
-                {credit && (
-                    <section className="rounded-xl border bg-card p-4 space-y-3">
-                        <h3 className="font-semibold">Payment</h3>
-                        <label className={`flex items-start gap-3 rounded-lg border p-3 cursor-pointer ${!payLater ? "border-primary bg-primary/5" : ""}`}>
-                            <input type="radio" name="payment" className="mt-1" checked={!payLater} onChange={() => setPayLater(false)} />
-                            <span className="text-sm">
-                                <span className="font-medium">Pay on delivery</span>
-                                <span className="block text-muted-foreground">Cash or UPI when the order arrives.</span>
-                            </span>
-                        </label>
-                        <label className={`flex items-start gap-3 rounded-lg border p-3 ${creditFits ? "cursor-pointer" : "opacity-60"} ${payLater ? "border-primary bg-primary/5" : ""}`}>
-                            <input type="radio" name="payment" className="mt-1" checked={payLater} disabled={!creditFits} onChange={() => setPayLater(true)} />
-                            <span className="text-sm">
-                                <span className="font-medium">Pay later, due {dueFormat.format(new Date(credit.dueOn))}</span>
-                                <span className="block text-muted-foreground">
-                                    {credit.overdue
-                                        ? "Settle your overdue pay-later orders to use this again."
-                                        : creditFits
-                                          ? `${formatPaise(credit.availablePaise)} of credit left.`
-                                          : `This order is over your ${formatPaise(credit.availablePaise)} of credit left.`}
-                                </span>
-                            </span>
-                        </label>
-                    </section>
-                )}
-
                 <section className="rounded-xl border bg-card p-4 space-y-2">
                     <label htmlFor="notes" className="font-semibold block">
                         Notes for the delivery partner
@@ -275,7 +243,7 @@ export function CheckoutForm({ buyerType, addresses, slotsByZone, shopHref, orde
                     <p className="text-xs text-muted-foreground">Free delivery on orders over {formatPaise(freeAbove)}.</p>
                 )}
                 <p className="text-xs text-muted-foreground">
-                    {payLater && credit ? `Pay by ${dueFormat.format(new Date(credit.dueOn))}.` : "Pay on delivery."} The final total is confirmed when you place the order.
+                    Pay on delivery, by cash or UPI. The final total is confirmed when you place the order.
                 </p>
                 <Button className="w-full" disabled={!canPlace || pending} onClick={placeOrder}>
                     {pending ? "Placing order…" : "Place order"}

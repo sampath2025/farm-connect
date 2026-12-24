@@ -13,6 +13,12 @@ name: Android app
 
 on:
   workflow_dispatch:
+    inputs:
+      track:
+        description: "Play track for the automatic upload (only used once it is turned on)"
+        type: choice
+        default: internal
+        options: [internal, alpha]
   pull_request:
     paths:
       - android/twa-manifest.json
@@ -144,3 +150,32 @@ jobs:
               echo "Upload key SHA-256: \`$FP\`"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # Sends the bundle straight to a Play testing track as a DRAFT release, so nobody has to download and
+  # upload it by hand. A draft reaches no one until someone rolls it out in Play Console, so declarations,
+  # rollout and review stay a person's decision. "alpha" is Play's closed testing track.
+  #
+  # Off until both exist: the PLAY_SERVICE_ACCOUNT_JSON secret and the PLAY_UPLOAD_ENABLED repository
+  # variable set to "true". Setup is in docs/play-rejections.md, "Automatic upload".
+  publish:
+    needs: bundle
+    if: github.event_name == 'workflow_dispatch' && vars.PLAY_UPLOAD_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: farmconnect-android-${{ github.run_number }}
+          path: dist
+
+      - name: Upload to Google Play as a draft release
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: io.github.sampath2025.farmconnect
+          releaseFiles: dist/app-release-bundle.aab
+          track: ${{ inputs.track }}
+          status: draft
+          whatsNewDirectory: android/store/whatsnew

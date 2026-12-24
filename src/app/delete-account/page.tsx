@@ -23,7 +23,7 @@ export default function DeleteAccountInfoPage() {
                 </li>
             </ol>
             <p>
-                Your account is deleted straight away. If orders are still on their way, or a pay-later bill is unpaid, you’ll be
+                Your account is deleted straight away. If orders are still on their way, or an earlier order is still unpaid, you’ll be
                 asked to finish those first.
             </p>
             <p>

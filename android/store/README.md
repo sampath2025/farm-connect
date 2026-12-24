@@ -16,51 +16,21 @@ Links to use:
 
 ## Store listing
 
-**App name** (30 max): `FarmConnect: Nizamabad Farms`
+The listing text lives in plain files, one per Play field, so it can be pasted as is now and sent by a
+publishing tool later. CI checks their lengths and wording (`npm run play:check`).
 
-**Short description** (80 max):
+| File | Play Console field | Limit |
+|---|---|---|
+| `listing/en-US/title.txt` | App name | 30 |
+| `listing/en-US/short_description.txt` | Short description | 80 |
+| `listing/en-US/full_description.txt` | Full description | 4,000 |
+| `whatsnew/whatsnew-en-US` | Release notes for the next release | 500 |
 
-```
-Fresh vegetables, fruit and rice from Nizamabad farmers, delivered next morning.
-```
-
-**Full description** (4,000 max):
-
-```
-FarmConnect links the farmers of Nizamabad district directly with homes and restaurants. Order by 10 PM and your produce is harvested, packed and delivered the next morning, at the farmer's own price plus one clear 15% margin.
-
-FOR HOMES
-• Fresh vegetables, fruit and herbs from farms in Ankapur, Armoor and Bodhan
-• Sona Masoori, Telangana Sona and HMT Sona rice in 10 and 25 kg bags, with the price per kilo shown
-• Ready-made weekly vegetable box in one tap
-• Morning or evening delivery slots across Nizamabad Town and Bodhan
-• Follow every order from placed to delivered, with a delivery code for safe hand-over
-• Pay cash on delivery
-
-FOR RESTAURANTS AND TIFFIN CENTRES
-• Order in bulk for the next morning's route
-• Kitchen staples box and "order again" from any past order
-• Pay later, settled within 7 days
-
-FOR FARMERS
-• List your harvest from your phone at your own price
-• See tomorrow's harvest list of exactly what to pick
-• Get paid the day after delivery
-
-FOR DELIVERY PARTNERS
-• One board for pickups and drops on today's run
-• Confirm, dispatch and mark orders delivered with the buyer's code
-
-No middlemen, no market yard run, and every rupee of margin shown on the bill.
-
-Try it straight away: the sign-in page has demo accounts for every role.
-```
-
-**App category:** Food & Drink. **Tags:** Grocery, Food delivery.
+**App category:** Food & Drink. **Tags:** Grocery, Food delivery. Never Finance or Medical, which can pull the app into the organization-only rules.
 
 **Contact details:** your support email (required, shown publicly). A website is optional: use the link above.
 
-## Release notes for 1.0.0
+## Release notes for 1.0.0 (first release, kept for the record)
 
 ```
 First release of FarmConnect for Nizamabad: fresh produce and rice from local farms, delivered next morning.
@@ -91,9 +61,16 @@ Expected rating: Everyone / 3+ (IARC may add "Users Interact").
 
 **Target audience and content:** 18 and over only. The app isn't designed to appeal to children.
 
-**News app:** No. **Health app:** No. **Government app:** No.
+**News app:** No.
 
-**Financial features:** "My app doesn't provide any financial features." Restaurants' pay later is a 7-day invoice from the seller, with no interest or loan.
+**Financial features:** "My app doesn't provide any financial features." Every order is paid on delivery, by cash
+or UPI, to the delivery partner. FarmConnect holds no money for anyone and offers no credit. (Restaurants could
+pay within 7 days until Dec 2026; Google Play read that as a financial feature and rejected the app, so it was
+removed. See docs/play-rejections.md.)
+
+**Health:** "My app does not have any health features." Fresh produce is groceries, not nutrition or medical advice.
+
+**Government apps:** No. FarmConnect isn't made by or for a government body.
 
 ## Data safety
 

@@ -15,6 +15,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Play policy check (no finance, health, government or VPN wording; listing within limits)
+        run: npm run play:check
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test

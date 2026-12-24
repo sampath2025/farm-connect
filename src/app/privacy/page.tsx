@@ -36,7 +36,7 @@ export default function PrivacyPage() {
                     <strong>Farm and restaurant details:</strong> the farm or restaurant name, district and what you list or order.
                 </li>
                 <li>
-                    <strong>Orders:</strong> what was ordered, prices, delivery slot, payment method (cash on delivery or pay later),
+                    <strong>Orders:</strong> what was ordered, prices, delivery slot, payment method and whether the order is paid,
                     each status change, and the four-digit code used to confirm delivery. We don’t take card or bank details in the
                     app.
                 </li>
@@ -51,7 +51,7 @@ export default function PrivacyPage() {
             <ul>
                 <li>To run your account and sign you in.</li>
                 <li>To place orders, plan delivery routes and show farmers what to harvest.</li>
-                <li>To work out farmers’ payouts and restaurants’ pay-later balances.</li>
+                <li>To work out farmers’ payouts and collect any unpaid earlier orders.</li>
                 <li>To prevent fraud and keep the service secure.</li>
             </ul>
 

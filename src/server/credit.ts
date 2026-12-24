@@ -1,11 +1,12 @@
-import { and, asc, eq, inArray, lt, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, ne } from "drizzle-orm";
 import type { Database } from "@/db/client";
 import { orders, restaurants } from "@/db/schema";
 import { DomainError } from "./errors";
 
-type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
-
-/** Restaurants pay pay-later orders within a week, like Udaan's and Local Line's trade terms. */
+/**
+ * Pay later was retired in Dec 2026: no new order can use it. What's left here lets restaurants see, and
+ * delivery partners collect, pay-later orders placed before then, which were due within this many days.
+ */
 export const CREDIT_TERM_DAYS = 7;
 
 const IST_OFFSET_MS = (5 * 60 + 30) * 60 * 1000;
@@ -27,46 +28,7 @@ function unpaidCredit(restaurantId: string) {
     );
 }
 
-async function outstandingPaise(db: Tx | Database, restaurantId: string) {
-    const [row] = await db
-        .select({ total: sql<number>`coalesce(sum(${orders.totalPaise}), 0)::int` })
-        .from(orders)
-        .where(unpaidCredit(restaurantId));
-    return row?.total ?? 0;
-}
-
-/**
- * Throws unless the restaurant has room for another pay-later order of this size
- * and nothing overdue. Call inside the order's transaction.
- */
-export async function assertCreditAvailable(tx: Tx, restaurantId: string, amountPaise: number, today: string) {
-    // Lock the restaurant row so two pay-later orders placed at once can't both use the same headroom.
-    const [restaurant] = await tx
-        .select({ limit: restaurants.creditLimitPaise })
-        .from(restaurants)
-        .where(eq(restaurants.id, restaurantId))
-        .for("update");
-    if (!restaurant || restaurant.limit === 0) {
-        throw new DomainError("credit_unavailable", "Pay later isn't available for this restaurant.");
-    }
-
-    const [overdue] = await tx
-        .select({ id: orders.id })
-        .from(orders)
-        .where(and(unpaidCredit(restaurantId), lt(orders.paymentDueOn, today)))
-        .limit(1);
-    if (overdue) {
-        throw new DomainError("credit_unavailable", "Settle your overdue pay-later orders to use pay later again.");
-    }
-
-    const outstanding = await outstandingPaise(tx, restaurantId);
-    if (outstanding + amountPaise > restaurant.limit) {
-        const left = Math.max(0, restaurant.limit - outstanding);
-        throw new DomainError("credit_unavailable", `This order is over your pay-later limit. You have ₹${Math.floor(left / 100)} left.`);
-    }
-}
-
-/** A restaurant's limit, what it owes, what's left and its unpaid orders, oldest due first. */
+/** What a restaurant still owes for earlier pay-later orders, oldest due first. */
 export async function getCreditSummary(db: Database, restaurantId: string, today: string) {
     const [restaurant] = await db
         .select({ limit: restaurants.creditLimitPaise })
@@ -92,7 +54,7 @@ export async function getCreditSummary(db: Database, restaurantId: string, today
     };
 }
 
-/** Every unpaid pay-later order across restaurants, for whoever collects payments. */
+/** Every earlier pay-later order still unpaid, for whoever collects payments. */
 export async function getCreditReceivables(db: Database) {
     return db
         .select({ order: orders, restaurantName: restaurants.name })

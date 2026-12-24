@@ -2,8 +2,6 @@ import { CheckoutForm } from "@/components/checkout/checkout-form";
 import { db } from "@/db";
 import { CUTOFF_HOUR_IST, describeDeliveryDate, nextRouteDate } from "@/lib/delivery-date";
 import { getCheckoutData } from "@/server/checkout";
-import { creditDueOn, getCreditSummary } from "@/server/credit";
-import { getRestaurantForOwner } from "@/server/profile";
 import { demoAccountFor } from "@/lib/demo";
 import { formatIndianMobile } from "@/lib/phone";
 import { requireRole } from "@/server/session";
@@ -13,12 +11,7 @@ export const dynamic = "force-dynamic";
 export default async function CheckoutPage() {
     const user = await requireRole(["restaurant"], "/restaurant/checkout");
     const now = new Date();
-    const [{ addresses, slotsByZone }, restaurant] = await Promise.all([getCheckoutData(db, user.id, false), getRestaurantForOwner(db, user.id)]);
-    const summary = restaurant ? await getCreditSummary(db, restaurant.id, creditDueOn(now, 0)) : null;
-    const credit =
-        summary && summary.limitPaise > 0
-            ? { availablePaise: summary.availablePaise, overdue: summary.overduePaise > 0, dueOn: creditDueOn(now) }
-            : undefined;
+    const { addresses, slotsByZone } = await getCheckoutData(db, user.id, false);
     const routeDate = nextRouteDate(now);
 
     return (
@@ -37,7 +30,6 @@ export default async function CheckoutPage() {
                 shopHref="/restaurant"
                 ordersHref="/restaurant/orders"
                 savedPhone={demoAccountFor(user.email) ? "" : formatIndianMobile(user.phone)}
-                credit={credit}
             />
         </div>
     );

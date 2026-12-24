@@ -10,7 +10,7 @@ export const DEMO_PASSWORD = "farmconnect-demo";
 
 export const DEMO_ACCOUNTS = [
     { role: "farmer", label: "Farmer", short: "Farmer", email: "kisan@example.com", blurb: "List produce, see what to harvest" },
-    { role: "restaurant", label: "Restaurant", short: "Restaurant", email: "chef@example.com", blurb: "Bulk orders, pay later" },
+    { role: "restaurant", label: "Restaurant", short: "Restaurant", email: "chef@example.com", blurb: "Bulk orders, order again" },
     { role: "customer", label: "Home delivery", short: "Home", email: "priya@example.com", blurb: "Shop for the week" },
     { role: "broker", label: "Delivery partner", short: "Delivery", email: "broker@example.com", blurb: "Today's run, pickups and drops" },
 ] as const satisfies readonly { role: Role; label: string; short: string; email: string; blurb: string }[];
