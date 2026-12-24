@@ -2,11 +2,13 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight, Check, Clock, HandCoins, Home as HomeIcon, Leaf, Sprout, Truck, UtensilsCrossed, Wheat } from "lucide-react";
 import { SiteHeader } from "@/components/landing/site-header";
+import { ProduceImage } from "@/components/produce-image";
 import { SampleLoginButton } from "@/components/sample-login-button";
 import { SiteFooterLinks } from "@/components/site-footer-links";
 import { Button } from "@/components/ui/button";
 import { CUTOFF_HOUR_IST } from "@/lib/delivery-date";
 import { SHOW_DEMO_ACCOUNTS, type DemoAccount } from "@/lib/demo";
+import { PRODUCE_PHOTOS } from "@/lib/photos";
 import { formatPaise, MARGIN_RATE, pricePerKgPaise, unitPricePaise } from "@/lib/pricing";
 import { homeFor } from "@/lib/roles";
 import { getCurrentUser } from "@/server/session";
@@ -15,12 +17,18 @@ const MARGIN_PERCENT = Math.round(MARGIN_RATE.household * 100);
 const CUTOFF_LABEL = `${CUTOFF_HOUR_IST - 12} pm`;
 
 // An example basket, priced by the same rules as a real one.
-const line = (emoji: string, title: string, basePricePaise: number, unit: string, quantity: number) => {
+const line = (photo: string, title: string, basePricePaise: number, unit: string, quantity: number) => {
     const price = unitPricePaise(basePricePaise, "household");
-    return { emoji, title, unit, quantity, price, total: price * quantity };
+    return { photo, title, unit, quantity, price, total: price * quantity };
 };
-const EXAMPLE = [line("🧅", "Red onions", 4_000, "kg", 2), line("🥔", "Potatoes", 3_500, "kg", 2), line("🌾", "Telangana Sona rice, 10 kg", 62_000, "bag", 1)];
+const EXAMPLE = [line(PRODUCE_PHOTOS.p2, "Red onions", 4_000, "kg", 2), line(PRODUCE_PHOTOS.p8, "Potatoes", 3_500, "kg", 2), line(PRODUCE_PHOTOS.p10, "Telangana Sona rice, 10 kg", 62_000, "bag", 1)];
 const EXAMPLE_TOTAL = EXAMPLE.reduce((sum, item) => sum + item.total, 0);
+const GROWN_NEARBY = [
+    { name: "Vegetables", photo: PRODUCE_PHOTOS.p20 },
+    { name: "Fruit", photo: PRODUCE_PHOTOS.p1 },
+    { name: "Herbs and spices", photo: PRODUCE_PHOTOS.p4 },
+    { name: "Rice", photo: PRODUCE_PHOTOS.p9 },
+];
 const RICE_PER_KG = pricePerKgPaise(unitPricePaise(125_000, "household"), 25);
 
 const STEPS = [
@@ -76,6 +84,22 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
                         </div>
                     </div>
                     <ExampleBasket />
+                </section>
+
+                <section aria-labelledby="grown" className="mx-auto max-w-6xl px-5 pb-16 sm:px-8 sm:pb-20">
+                    <h2 id="grown" className="text-2xl font-bold tracking-tight sm:text-3xl">
+                        Grown around Nizamabad
+                    </h2>
+                    <ul className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+                        {GROWN_NEARBY.map(({ name, photo }) => (
+                            <li key={name}>
+                                <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-muted">
+                                    <ProduceImage decorative src={photo} name={name} sizes="(min-width: 1024px) 17rem, 50vw" />
+                                </div>
+                                <p className="mt-2 font-medium">{name}</p>
+                            </li>
+                        ))}
+                    </ul>
                 </section>
 
                 <section aria-labelledby="how" className="border-y bg-card py-16 sm:py-20">
@@ -167,8 +191,8 @@ function ExampleBasket() {
             <ul className="mt-4 divide-y">
                 {EXAMPLE.map((item) => (
                     <li key={item.title} className="flex items-center gap-3 py-3 text-sm">
-                        <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-muted text-2xl">
-                            {item.emoji}
+                        <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-muted">
+                            <ProduceImage decorative src={item.photo} name={item.title} sizes="48px" emojiClass="text-2xl" />
                         </span>
                         <span className="min-w-0 flex-1">
                             <span className="block font-medium">{item.title}</span>

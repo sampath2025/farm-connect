@@ -1,15 +1,14 @@
+import { and, eq, isNull } from "drizzle-orm";
 import type { Database } from "./client";
 import { deliveryZones, products } from "./schema";
 import { MOCK_PRODUCTS } from "@/lib/mock-data";
+import { OLD_RICE_BAG_PHOTO, PRODUCE_PHOTOS } from "@/lib/photos";
 
 type NewProduct = typeof products.$inferInsert;
 
-const RICE_PHOTO = "https://images.unsplash.com/photo-1586201375761-83865001e31c?w=800&q=80";
-
 /**
- * What a farmer can list. The first dozen have photos; the rest show a drawn tile (see
- * components/produce-image.tsx), which is better than someone else's crop: farmers used to list
- * bananas under potatoes because nothing nearer was on the list.
+ * What a farmer can list. The list is long because farmers used to put bananas under potatoes when
+ * nothing nearer was on it. Every kind has its own photo (see lib/photos.ts).
  */
 const MORE_PRODUCE: NewProduct[] = [
     { id: "p20", name: "Tomatoes (Tamata)", category: "vegetable", unit: "kg", seasonality: ["All Year"] },
@@ -43,7 +42,7 @@ const RICE_BAGS: NewProduct[] = [
     { id: "p9", name: "Sona Masoori Rice" },
     { id: "p10", name: "Telangana Sona Rice" },
     { id: "p11", name: "HMT Sona Rice" },
-].map((p) => ({ ...p, category: "grain" as const, unit: "bag" as const, seasonality: ["All Year"], imageUrl: RICE_PHOTO }));
+].map((p) => ({ ...p, category: "grain" as const, unit: "bag" as const, seasonality: ["All Year"] }));
 
 export function catalogueProducts(): NewProduct[] {
     return [
@@ -53,11 +52,10 @@ export function catalogueProducts(): NewProduct[] {
             category: p.category,
             unit: p.unit === "lb" ? ("kg" as const) : p.unit,
             seasonality: p.seasonality,
-            imageUrl: p.imageUrl,
         })),
         ...RICE_BAGS,
         ...MORE_PRODUCE,
-    ];
+    ].map((p) => ({ ...p, imageUrl: PRODUCE_PHOTOS[p.id!] }));
 }
 
 /** Where FarmConnect delivers to homes and kitchens, and what a home delivery costs there. */
@@ -82,9 +80,18 @@ export const DELIVERY_ZONES = [
 
 /**
  * The catalogue and delivery zones the app can't run without, sample data or not. Runs on every
- * deploy, only adds what's missing, and never changes a row that's already there.
+ * deploy and only adds what's missing: a new kind of produce, or a photo for one that has none.
  */
 export async function seedCatalogue(db: Database) {
     await db.insert(deliveryZones).values(DELIVERY_ZONES).onConflictDoNothing();
-    await db.insert(products).values(catalogueProducts()).onConflictDoNothing();
+    const rows = catalogueProducts();
+    await db.insert(products).values(rows).onConflictDoNothing();
+
+    for (const { id, imageUrl } of rows) {
+        await db.update(products).set({ imageUrl }).where(and(eq(products.id, id!), isNull(products.imageUrl)));
+    }
+    // Each kind of rice bag gets its own photo, unless someone has already chosen another.
+    for (const { id, imageUrl } of rows.filter((p) => p.unit === "bag")) {
+        await db.update(products).set({ imageUrl }).where(and(eq(products.id, id!), eq(products.imageUrl, OLD_RICE_BAG_PHOTO)));
+    }
 }
