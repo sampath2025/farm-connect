@@ -126,7 +126,7 @@ export function buildTimeline(order: TimelineInput, now = new Date()): Timeline 
         headline = at ? `Delivered ${dayWord(istDate(at), now)} at ${formatTime(at)}` : "Delivered";
         subline = "Thanks for buying straight from the farms.";
     } else {
-        const when = window ? `${day ?? "soon"}, ${window}` : day ? `${day} morning` : "on the next morning route";
+        const when = window ? `${day ?? "soon"}, ${window}` : day ? (day === "today" ? "this morning" : `${day} morning`) : "on the next morning route";
         headline = `Arriving ${when}`;
         subline = late
             ? "Running a little late. Your delivery partner is still on the way."

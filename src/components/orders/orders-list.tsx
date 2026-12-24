@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ChevronRight, KeyRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { describeDeliveryDate } from "@/lib/delivery-date";
 import { buildTimeline } from "@/lib/order-timeline";
 import { formatPaise } from "@/lib/pricing";
 import type { getOrdersForBuyer } from "@/server/orders";
@@ -100,13 +99,14 @@ export function OrdersList({ orders, shopHref }: { orders: BuyerOrder[]; shopHre
                         </ul>
                         <footer className="flex flex-wrap items-center justify-between gap-3 border-t p-4 text-sm">
                             <div className="text-muted-foreground">
-                                {order.deliverySlot
-                                    ? `Delivery ${dateFormat.format(order.deliverySlot.startsAt)}`
-                                    : order.deliveryDate
-                                      ? `Arrives ${describeDeliveryDate(order.deliveryDate)} morning`
-                                      : "Next bulk delivery route"}
-                                {order.deliveryFeePaise > 0 && ` · delivery ${formatPaise(order.deliveryFeePaise)}`}
-                                {order.smallCartFeePaise > 0 && ` · small basket fee ${formatPaise(order.smallCartFeePaise)}`}
+                                {order.deliveryFeePaise > 0 || order.smallCartFeePaise > 0 ? (
+                                    <>
+                                        {order.deliveryFeePaise > 0 && <p>Delivery {formatPaise(order.deliveryFeePaise)}</p>}
+                                        {order.smallCartFeePaise > 0 && <p>Small basket fee {formatPaise(order.smallCartFeePaise)}</p>}
+                                    </>
+                                ) : (
+                                    "Total"
+                                )}
                             </div>
                             <div className="flex items-center gap-3">
                                 <span className="font-bold tabular-nums">{formatPaise(order.totalPaise)}</span>
