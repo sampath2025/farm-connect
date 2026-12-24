@@ -1,3 +1,4 @@
+import { PRODUCE_PHOTOS } from "@/lib/photos";
 import { User, Product, Listing, Order } from "@/types";
 
 // --- Mock Data ---
@@ -13,15 +14,15 @@ export const MOCK_USERS: User[] = [
 
 // Produce from the Nizamabad district of Telangana, with the Telugu names buyers use at the Rythu Bazar.
 export const MOCK_PRODUCTS: Product[] = [
-    { id: "p1", name: "Banganapalli Mangoes", category: "fruit", unit: "dozen", seasonality: ["Summer"], imageUrl: "https://images.unsplash.com/photo-1553279768-865429fa0078?w=800&q=80" },
-    { id: "p2", name: "Red Onions (Ullipaya)", category: "vegetable", unit: "kg", seasonality: ["All Year"], imageUrl: "https://images.unsplash.com/photo-1618512496248-a07fe83aa8cb?w=800&q=80" },
-    { id: "p3", name: "Sona Masoori Rice (Loose)", category: "grain", unit: "kg", seasonality: ["All Year"], imageUrl: "https://images.unsplash.com/photo-1586201375761-83865001e31c?w=800&q=80" },
-    { id: "p4", name: "Coriander (Kothimeera)", category: "herb", unit: "bunch", seasonality: ["Winter", "Spring"], imageUrl: "https://images.unsplash.com/photo-1776089770931-e422e57f760c?w=800&q=80" },
-    { id: "p5", name: "Okra (Bendakaya)", category: "vegetable", unit: "kg", seasonality: ["Summer", "Monsoon"] },
-    { id: "p6", name: "Green Chillies (Pachi Mirchi)", category: "vegetable", unit: "kg", seasonality: ["All Year"], imageUrl: "https://images.unsplash.com/photo-1576763595295-c0371a32af78?w=800&q=80" },
-    { id: "p7", name: "Custard Apple (Seethaphal)", category: "fruit", unit: "box", seasonality: ["Monsoon", "Fall"], imageUrl: "https://images.unsplash.com/photo-1795141245779-3e0d7d2e8ec1?w=800&q=80" },
-    { id: "p8", name: "Potatoes (Aalugadda)", category: "vegetable", unit: "kg", seasonality: ["Winter"], imageUrl: "https://images.unsplash.com/photo-1518977676601-b53f82aba655?w=800&q=80" },
-    { id: "p12", name: "Nizamabad Turmeric (Pasupu)", category: "other", unit: "kg", seasonality: ["Winter", "Spring"], imageUrl: "https://images.unsplash.com/photo-1768729341217-0e11cb959252?w=800&q=80" },
+    { id: "p1", name: "Banganapalli Mangoes", category: "fruit", unit: "dozen", seasonality: ["Summer"], imageUrl: PRODUCE_PHOTOS.p1 },
+    { id: "p2", name: "Red Onions (Ullipaya)", category: "vegetable", unit: "kg", seasonality: ["All Year"], imageUrl: PRODUCE_PHOTOS.p2 },
+    { id: "p3", name: "Sona Masoori Rice (Loose)", category: "grain", unit: "kg", seasonality: ["All Year"], imageUrl: PRODUCE_PHOTOS.p3 },
+    { id: "p4", name: "Coriander (Kothimeera)", category: "herb", unit: "bunch", seasonality: ["Winter", "Spring"], imageUrl: PRODUCE_PHOTOS.p4 },
+    { id: "p5", name: "Okra (Bendakaya)", category: "vegetable", unit: "kg", seasonality: ["Summer", "Monsoon"], imageUrl: PRODUCE_PHOTOS.p5 },
+    { id: "p6", name: "Green Chillies (Pachi Mirchi)", category: "vegetable", unit: "kg", seasonality: ["All Year"], imageUrl: PRODUCE_PHOTOS.p6 },
+    { id: "p7", name: "Custard Apple (Seethaphal)", category: "fruit", unit: "box", seasonality: ["Monsoon", "Fall"], imageUrl: PRODUCE_PHOTOS.p7 },
+    { id: "p8", name: "Potatoes (Aalugadda)", category: "vegetable", unit: "kg", seasonality: ["Winter"], imageUrl: PRODUCE_PHOTOS.p8 },
+    { id: "p12", name: "Nizamabad Turmeric (Pasupu)", category: "other", unit: "kg", seasonality: ["Winter", "Spring"], imageUrl: PRODUCE_PHOTOS.p12 },
 ];
 
 export const MOCK_LISTINGS: Listing[] = [

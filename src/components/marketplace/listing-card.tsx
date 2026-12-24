@@ -151,6 +151,7 @@ function ListingDetails({ listing, readyFrom, cartListing, onDone }: ListingCard
             <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-muted">
                 <ProduceImage src={listing.product.imageUrl} name={listing.product.name} category={listing.product.category} sizes="(min-width: 640px) 32rem, 100vw" emojiClass="text-7xl" />
             </div>
+            {listing.product.imageUrl && <p className="!mt-2 text-xs text-muted-foreground">The photo shows this kind of produce, not this exact harvest.</p>}
             <div className="flex items-end justify-between gap-4">
                 <p>
                     <span className="text-2xl font-bold tabular-nums">{formatPaise(listing.pricePaise)}</span>
