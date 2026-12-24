@@ -1,4 +1,4 @@
-/** Accounts sign in with a 4-digit PIN. The shared demo accounts keep their longer password. */
+/** Accounts sign in with a 4-digit PIN. */
 export const PIN_LENGTH = 4;
 
 export function isPin(value: unknown): value is string {

@@ -1,10 +1,13 @@
 "use server";
 
 import { after } from "next/server";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { normalizeIndianMobile } from "@/lib/phone";
 import { requestPinResetByPhone } from "../recovery";
-import { auth } from "../session";
+import { createRecoveryCode, resetPinWithCode } from "../recovery-code";
+import { auth, getCurrentUser } from "../session";
 import { run } from "./run";
 
 /**
@@ -26,4 +29,20 @@ export async function requestPinResetByPhoneAction(phone: string) {
         });
         return { ok: true as const };
     });
+}
+
+/** Makes the signed-in person's recovery code. The one before it stops working. */
+export async function createRecoveryCodeAction() {
+    const user = await getCurrentUser();
+    if (!user) redirect("/login?next=/account");
+    return run(async () => {
+        const code = await createRecoveryCode(db, user.id);
+        revalidatePath("/account");
+        return { code };
+    });
+}
+
+/** Sets a new PIN from the email and recovery code, and hands back the next code to keep. */
+export async function resetPinWithCodeAction(input: { email: string; code: string; pin: string }) {
+    return run(async () => ({ code: await resetPinWithCode(db, input) }));
 }

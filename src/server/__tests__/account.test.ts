@@ -4,8 +4,9 @@ import type { DbHandle } from "@/db/client";
 import { accounts, addresses, farms, listings, orders, sessions, users } from "@/db/schema";
 import { deleteAccount } from "../account";
 import { placeOrder } from "../orders";
-import { addAddress, getAvailableSlots } from "../profile";
-import { freshDatabase } from "./helpers";
+import { addAddress } from "../profile";
+import { getAvailableSlots } from "../slots";
+import { addRealFarm, freshDatabase } from "./helpers";
 
 let handle: DbHandle;
 const NOW = new Date("2026-12-01T06:00:00Z");
@@ -13,6 +14,7 @@ const NOW = new Date("2026-12-01T06:00:00Z");
 beforeEach(async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: NOW });
     handle = await freshDatabase();
+    await addRealFarm(handle.db, NOW);
 });
 afterEach(async () => {
     vi.useRealTimers();
@@ -29,13 +31,13 @@ async function newUser(id: string, role: "customer" | "farmer" = "customer") {
 
 async function orderFrom(userId: string) {
     const { address } = await addAddress(handle.db, userId, { line1: "3-4-56 Subhash Nagar", city: "Nizamabad", state: "Telangana", pincode: "503002" });
-    const [slot] = await getAvailableSlots(handle.db, "z-nzb");
+    const [slot] = await getAvailableSlots(handle.db, "z-nzb", "live");
     const order = await placeOrder(handle.db, {
         buyerId: userId,
         buyerType: "household",
         deliveryAddressId: address.id,
         deliverySlotId: slot.id,
-        items: [{ listingId: "l2", quantity: 2 }],
+        items: [{ listingId: "l-real", quantity: 2 }],
     });
     return { order, address };
 }
@@ -88,8 +90,8 @@ describe("deleting an account", () => {
         expect(await handle.db.select().from(addresses).where(eq(addresses.id, spare.id))).toHaveLength(0);
     });
 
-    it("never deletes the shared demo accounts", async () => {
-        await expect(deleteAccount(handle.db, "c1")).rejects.toThrow(/Demo accounts/);
-        await expect(deleteAccount(handle.db, "u1")).rejects.toThrow(/Demo accounts/);
+    it("never deletes the shared sample accounts", async () => {
+        await expect(deleteAccount(handle.db, "c1")).rejects.toThrow(/sample accounts are shared/);
+        await expect(deleteAccount(handle.db, "u1")).rejects.toThrow(/sample accounts are shared/);
     });
 });

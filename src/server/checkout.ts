@@ -1,6 +1,8 @@
 import type { Database } from "@/db/client";
 import type { CheckoutAddress, CheckoutSlot } from "@/components/checkout/types";
-import { getAddresses, getAvailableSlots } from "./profile";
+import { getAddresses } from "./profile";
+import { ensureSlots, getAvailableSlots } from "./slots";
+import { worldOf } from "./world";
 
 /** Addresses, and for households the open delivery slots in each address's zone, shaped for the checkout form. */
 export async function getCheckoutData(db: Database, userId: string, household: boolean, now = new Date()) {
@@ -21,9 +23,11 @@ export async function getCheckoutData(db: Database, userId: string, household: b
 
     const slotsByZone: Record<string, CheckoutSlot[]> = {};
     if (household) {
+        const world = worldOf(userId);
+        await ensureSlots(db, world, now);
         const zoneIds = [...new Set(addresses.flatMap((a) => (a.zone ? [a.zone.id] : [])))];
         for (const zoneId of zoneIds) {
-            const slots = await getAvailableSlots(db, zoneId, now);
+            const slots = await getAvailableSlots(db, zoneId, world, now);
             slotsByZone[zoneId] = slots.map((s) => ({
                 id: s.id,
                 startsAt: s.startsAt.toISOString(),

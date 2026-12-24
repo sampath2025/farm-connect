@@ -2,6 +2,7 @@ import { and, asc, eq, inArray, ne } from "drizzle-orm";
 import type { Database } from "@/db/client";
 import { orders, restaurants } from "@/db/schema";
 import { DomainError } from "./errors";
+import { ordersIn, type World } from "./world";
 
 /**
  * Pay later was retired in Dec 2026: no new order can use it. What's left here lets restaurants see, and
@@ -54,23 +55,23 @@ export async function getCreditSummary(db: Database, restaurantId: string, today
     };
 }
 
-/** Every earlier pay-later order still unpaid, for whoever collects payments. */
-export async function getCreditReceivables(db: Database) {
+/** Every earlier pay-later order in one world still unpaid, for whoever collects payments. */
+export async function getCreditReceivables(db: Database, world: World) {
     return db
         .select({ order: orders, restaurantName: restaurants.name })
         .from(orders)
         .innerJoin(restaurants, eq(orders.restaurantId, restaurants.id))
-        .where(and(eq(orders.paymentMethod, "credit"), eq(orders.paymentStatus, "unpaid"), ne(orders.status, "cancelled")))
+        .where(and(eq(orders.paymentMethod, "credit"), eq(orders.paymentStatus, "unpaid"), ne(orders.status, "cancelled"), ordersIn(world)))
         .orderBy(asc(orders.paymentDueOn), asc(restaurants.name));
 }
 
 /** Records that a restaurant paid for one or more of its pay-later orders. */
-export async function markCreditPaid(db: Database, orderIds: string[], now = new Date()) {
+export async function markCreditPaid(db: Database, orderIds: string[], world: World, now = new Date()) {
     if (orderIds.length === 0) return [];
     const updated = await db
         .update(orders)
         .set({ paymentStatus: "paid", paidAt: now })
-        .where(and(inArray(orders.id, orderIds), eq(orders.paymentMethod, "credit"), eq(orders.paymentStatus, "unpaid")))
+        .where(and(inArray(orders.id, orderIds), eq(orders.paymentMethod, "credit"), eq(orders.paymentStatus, "unpaid"), ordersIn(world)))
         .returning({ id: orders.id });
     if (updated.length === 0) throw new DomainError("not_found", "Those orders aren't waiting for payment.");
     return updated;

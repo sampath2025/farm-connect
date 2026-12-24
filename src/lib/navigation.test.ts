@@ -18,6 +18,10 @@ describe("navigation", () => {
         }
     });
 
+    it("keeps Your account, where an account can be deleted, one tap away for every role", () => {
+        for (const role of ROLES) expect(NAV[role].at(-1)?.href).toBe("/account");
+    });
+
     it("shows no links when nobody is signed in", () => {
         expect(navFor(null)).toEqual([]);
     });
@@ -29,6 +33,6 @@ describe("navigation", () => {
         expect(activeHref(links, "/shop/rice")).toBe("/shop/rice");
         expect(activeHref(links, "/shop/orders")).toBe("/shop/orders");
         expect(activeHref(links, "/shopping")).toBeNull();
-        expect(activeHref(links, "/vertical-farming")).toBeNull();
+        expect(activeHref(links, "/help")).toBeNull();
     });
 });

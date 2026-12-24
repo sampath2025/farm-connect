@@ -33,8 +33,8 @@ async function stockOf(listingId: string) {
 
 describe("marketplace", () => {
     it("shows each buyer type its own minimum order and the margin price", async () => {
-        const forRestaurant = await getMarketplaceListings(handle.db, { buyerType: "restaurant" });
-        const forHome = await getMarketplaceListings(handle.db, { buyerType: "household" });
+        const forRestaurant = await getMarketplaceListings(handle.db, "u2", { buyerType: "restaurant" });
+        const forHome = await getMarketplaceListings(handle.db, "c1", { buyerType: "household" });
         const onions = (list: typeof forHome) => list.find((l) => l.id === "l2")!;
 
         expect(forRestaurant).toHaveLength(12);
@@ -44,9 +44,9 @@ describe("marketplace", () => {
     });
 
     it("filters by search text and category", async () => {
-        const results = await getMarketplaceListings(handle.db, { search: "onion" });
+        const results = await getMarketplaceListings(handle.db, "c1", { search: "onion" });
         expect(results.map((l) => l.id)).toEqual(["l2"]);
-        const fruit = await getMarketplaceListings(handle.db, { category: "fruit" });
+        const fruit = await getMarketplaceListings(handle.db, "c1", { category: "fruit" });
         expect(fruit.every((l) => l.product.category === "fruit")).toBe(true);
     });
 });
@@ -220,7 +220,7 @@ describe("order lifecycle", () => {
         expect(forU1).toHaveLength(1);
         expect(forU1[0].lines.map((line) => line.listing.id)).toEqual(["l2"]);
 
-        const open = await getOpenOrders(handle.db);
+        const open = await getOpenOrders(handle.db, "sample");
         expect(open.map((o) => o.id)).toContain(order.id);
         expect(open[0].items).toHaveLength(2);
     });

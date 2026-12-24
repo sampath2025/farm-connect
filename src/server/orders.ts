@@ -14,10 +14,13 @@ import {
     orders,
     restaurants,
 } from "@/db/schema";
-import { istDate, nextRouteDate } from "@/lib/delivery-date";
-import { priceOrder, unitPricePaise } from "@/lib/pricing";
+import { describeDeliveryDate, istDate, nextRouteDate } from "@/lib/delivery-date";
+import { formatPaise, priceOrder, unitPricePaise } from "@/lib/pricing";
 import { DomainError } from "./errors";
 import { createPayoutsForOrder } from "./payouts";
+import { deliveryIsOpen } from "./partners";
+import { slotIsOpen } from "./slots";
+import { farmsIn, ordersIn, worldOf, type World } from "./world";
 
 /** A fresh 4-digit handover code, like "0427". The buyer reads it out when the order arrives. */
 export function generateDeliveryCode(): string {
@@ -44,6 +47,8 @@ export const placeOrderSchema = z
             .array(z.object({ listingId: z.string().min(1), quantity: z.number().int().positive() }))
             .min(1)
             .max(50),
+        /** What the buyer saw as the total. If prices moved since, they get to look again before ordering. */
+        expectedTotalPaise: z.number().int().nonnegative().optional(),
     })
     .superRefine((value, ctx) => {
         if (value.buyerType === "restaurant" && !value.restaurantId) {
@@ -71,6 +76,10 @@ export type PlaceOrderInput = z.input<typeof placeOrderSchema>;
  */
 export async function placeOrder(db: Database, input: PlaceOrderInput, now = new Date()) {
     const data = placeOrderSchema.parse(input);
+    const world = worldOf(data.buyerId);
+    if (!(await deliveryIsOpen(db, world))) {
+        throw new DomainError("not_open_yet", "Orders open as soon as a delivery partner joins in your area. Your basket is saved.");
+    }
 
     return db.transaction(async (tx) => {
         const [address] = await tx.select().from(addresses).where(eq(addresses.id, data.deliveryAddressId));
@@ -83,14 +92,15 @@ export async function placeOrder(db: Database, input: PlaceOrderInput, now = new
             if (!restaurant || restaurant.ownerId !== data.buyerId) {
                 throw new DomainError("forbidden", "You can only order for your own restaurant.");
             }
+            if (!address.zoneId) throw new DomainError("slot_wrong_zone", "We don't deliver to that PIN code yet.");
         }
 
         let zone: typeof deliveryZones.$inferSelect | null = null;
         let deliveryDate = nextRouteDate(now);
         if (data.buyerType === "household") {
             const [slot] = await tx.select().from(deliverySlots).where(eq(deliverySlots.id, data.deliverySlotId!));
-            if (!slot) throw new DomainError("not_found", "Delivery slot not found.");
-            if (slot.startsAt <= now) throw new DomainError("slot_passed", "That delivery slot has already started.");
+            if (!slot || slot.sample !== (world === "sample")) throw new DomainError("not_found", "Delivery slot not found.");
+            if (!slotIsOpen(slot, now)) throw new DomainError("slot_passed", "Orders for that slot have closed. Pick a later one.");
             if (!address.zoneId || slot.zoneId !== address.zoneId) {
                 throw new DomainError("slot_wrong_zone", "That delivery slot doesn't cover this address.");
             }
@@ -105,15 +115,19 @@ export async function placeOrder(db: Database, input: PlaceOrderInput, now = new
         }
 
         const rows = await tx
-            .select()
+            .select({ listing: listings })
             .from(listings)
-            .where(inArray(listings.id, data.items.map((item) => item.listingId)));
-        const byId = new Map(rows.map((row) => [row.id, row]));
+            .innerJoin(farms, eq(listings.farmId, farms.id))
+            .where(and(inArray(listings.id, data.items.map((item) => item.listingId)), farmsIn(world)));
+        const byId = new Map(rows.map(({ listing }) => [listing.id, listing]));
 
         const lines = data.items.map((item) => {
             const listing = byId.get(item.listingId);
-            if (!listing || listing.status !== "active") {
-                throw new DomainError("listing_unavailable", "One of the items is no longer available.");
+            if (!listing || listing.status !== "active" || listing.hiddenAt) {
+                throw new DomainError("listing_unavailable", listing ? `${listing.title} is no longer available.` : "One of the items is no longer available.");
+            }
+            if (listing.availableFrom > deliveryDate) {
+                throw new DomainError("not_ready_yet", `${listing.title} is harvested from ${describeDeliveryDate(listing.availableFrom, now)}. Pick a later delivery, or take it out of this order.`);
             }
             const minimum =
                 data.buyerType === "restaurant" ? listing.minOrderRestaurant : listing.minOrderHousehold;
@@ -146,6 +160,9 @@ export async function placeOrder(db: Database, input: PlaceOrderInput, now = new
             data.buyerType,
             zone
         );
+        if (data.expectedTotalPaise !== undefined && data.expectedTotalPaise !== totals.totalPaise) {
+            throw new DomainError("price_changed", `A price changed while you were shopping. The new total is ${formatPaise(totals.totalPaise)}.`);
+        }
 
         const [order] = await tx
             .insert(orders)
@@ -186,6 +203,7 @@ export async function getOrdersForBuyer(db: Database, buyerId: string) {
     return db.query.orders.findMany({
         where: eq(orders.buyerId, buyerId),
         orderBy: desc(orders.createdAt),
+        limit: 50,
         with: { items: { with: { listing: true } }, delivery: true, deliverySlot: true, events: timelineEvents },
     });
 }
@@ -257,12 +275,12 @@ export async function getHarvestList(db: Database, farmerId: string, deliveryDat
         .orderBy(listings.title);
 }
 
-/** The delivery partner's board: everything not yet delivered or cancelled. */
-export async function getOpenOrders(db: Database) {
+/** The delivery partner's board: everything in their world not yet delivered or cancelled. */
+export async function getOpenOrders(db: Database, world: World) {
     return db.query.orders.findMany({
         columns: { deliveryCode: false },
         extras: { hasDeliveryCode: hasDeliveryCode() },
-        where: inArray(orders.status, ["pending", "confirmed", "out_for_delivery"]),
+        where: and(inArray(orders.status, ["pending", "confirmed", "out_for_delivery"]), ordersIn(world)),
         orderBy: [asc(orders.deliveryDate), desc(orders.createdAt)],
         with: {
             restaurant: true,
@@ -378,7 +396,45 @@ export async function advanceOrderAsBroker(
     code?: string
 ) {
     z.enum(brokerSteps).parse(next);
+    const [order] = await db.select({ buyerId: orders.buyerId, status: orders.status, code: orders.deliveryCode }).from(orders).where(eq(orders.id, orderId));
+    // An order from the other world doesn't exist as far as this delivery partner is concerned.
+    if (!order || worldOf(order.buyerId) !== worldOf(brokerId)) throw new DomainError("not_found", "Order not found.");
+    if (next === "delivered" && order.status === "out_for_delivery" && order.code) await spendCodeTry(db, orderId);
     return updateOrderStatus(db, orderId, next, brokerId, { handover: { code } });
+}
+
+export const CODE_TRIES = 5;
+export const CODE_WINDOW_MINUTES = 15;
+
+/**
+ * Spends one try at an order's delivery code. Five in 15 minutes is plenty for a misheard digit and far
+ * too few to guess one of 10,000 codes. The count is kept outside the delivery's own transaction, which
+ * rolls back on a wrong code, and it goes up before the code is checked, so trying many at once doesn't help.
+ */
+async function spendCodeTry(db: Database, orderId: string, now = new Date()) {
+    const windowStart = new Date(now.getTime() - CODE_WINDOW_MINUTES * 60_000);
+    const fresh = sql`(${orders.codeTriesSince} is null or ${orders.codeTriesSince} <= ${windowStart})`;
+    const spent = await db
+        .update(orders)
+        .set({
+            codeTries: sql`case when ${fresh} then 1 else ${orders.codeTries} + 1 end`,
+            codeTriesSince: sql`case when ${fresh} then ${now} else ${orders.codeTriesSince} end`,
+        })
+        .where(and(eq(orders.id, orderId), sql`(${fresh} or ${orders.codeTries} < ${CODE_TRIES})`))
+        .returning({ id: orders.id });
+    if (spent.length === 0) {
+        throw new DomainError("wrong_delivery_code", `Too many wrong codes. Ask the buyer to open the order in their app, and try again in ${CODE_WINDOW_MINUTES} minutes.`);
+    }
+}
+
+/** The codes for open sample orders, so someone looking around can finish a delivery alone. Always empty for real ones. */
+export async function getSampleCodes(db: Database, world: World): Promise<Record<string, string>> {
+    if (world !== "sample") return {};
+    const rows = await db
+        .select({ id: orders.id, code: orders.deliveryCode })
+        .from(orders)
+        .where(and(ordersIn("sample"), inArray(orders.status, ["pending", "confirmed", "out_for_delivery"])));
+    return Object.fromEntries(rows.flatMap((row) => (row.code ? [[row.id, row.code]] : [])));
 }
 
 /**
@@ -396,7 +452,7 @@ export async function advanceRunAsBroker(
     const due = await db
         .select({ id: orders.id })
         .from(orders)
-        .where(and(eq(orders.deliveryDate, deliveryDate), eq(orders.status, from)));
+        .where(and(eq(orders.deliveryDate, deliveryDate), eq(orders.status, from), ordersIn(worldOf(brokerId))));
     let moved = 0;
     for (const { id } of due) {
         // Each order moves in its own transaction; one that changed meanwhile is skipped, not fatal.
@@ -417,11 +473,11 @@ const OPEN_OR_DONE = ["pending", "confirmed", "out_for_delivery", "delivered"] a
  * each item's farm and pickup address. Cancelled orders are left out. The handover code is not
  * included; only the buyer sees it.
  */
-export async function getDeliveryRun(db: Database, deliveryDate: string) {
+export async function getDeliveryRun(db: Database, deliveryDate: string, world: World) {
     return db.query.orders.findMany({
         columns: { deliveryCode: false },
         extras: { hasDeliveryCode: hasDeliveryCode() },
-        where: and(eq(orders.deliveryDate, deliveryDate), inArray(orders.status, [...OPEN_OR_DONE])),
+        where: and(eq(orders.deliveryDate, deliveryDate), inArray(orders.status, [...OPEN_OR_DONE]), ordersIn(world)),
         orderBy: asc(orders.createdAt),
         with: {
             // The number the buyer gave at checkout, so the delivery partner can call about a drop.
@@ -442,19 +498,20 @@ export async function getDeliveryRun(db: Database, deliveryDate: string) {
 }
 
 /** Delivery days that still have orders to move, earliest first, with how many are open on each. */
-export async function getRunDates(db: Database) {
+export async function getRunDates(db: Database, world: World) {
     return db
         .select({ date: orders.deliveryDate, open: sql<number>`count(*)::int` })
         .from(orders)
-        .where(and(inArray(orders.status, ["pending", "confirmed", "out_for_delivery"]), sql`${orders.deliveryDate} is not null`))
+        .where(and(inArray(orders.status, ["pending", "confirmed", "out_for_delivery"]), sql`${orders.deliveryDate} is not null`, ordersIn(world)))
         .groupBy(orders.deliveryDate)
         .orderBy(asc(orders.deliveryDate));
 }
 
-export async function getOrderCountsByStatus(db: Database) {
+export async function getOrderCountsByStatus(db: Database, world: World) {
     const rows = await db
         .select({ status: orders.status, count: sql<number>`count(*)::int` })
         .from(orders)
+        .where(ordersIn(world))
         .groupBy(orders.status);
     return Object.fromEntries(rows.map((row) => [row.status, row.count])) as Partial<Record<(typeof orders.$inferSelect)["status"], number>>;
 }

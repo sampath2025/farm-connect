@@ -20,6 +20,14 @@ export interface DbHandle {
     close: () => Promise<void>;
 }
 
+/**
+ * Neon's URLs say sslmode=require. Today's driver already checks the server's certificate for that, but
+ * warns that a later version won't. Asking for the full check by name keeps it, and quiets the warning.
+ */
+export function withVerifiedTls(url: string) {
+    return url.replace(/([?&]sslmode=)(require|prefer|verify-ca)(?=&|$)/, "$1verify-full");
+}
+
 const migrationsFolder = path.join(process.cwd(), "drizzle");
 
 /**
@@ -38,7 +46,7 @@ export function openDatabase(options: { url?: string; dataDir?: string } = {}): 
 
     if (url) {
         const pool = new Pool({
-            connectionString: url,
+            connectionString: withVerifiedTls(url),
             // Serverless functions each hold their own pool, so keep it small and use Neon's pooled URL.
             max: Number(process.env.DATABASE_POOL_MAX ?? (process.env.VERCEL ? 3 : 10)),
             idleTimeoutMillis: 10_000,

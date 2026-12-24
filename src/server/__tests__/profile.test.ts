@@ -5,7 +5,8 @@ import { deliverySlots, deliveries, listings } from "@/db/schema";
 import { getCheckoutData } from "../checkout";
 import { updateListing } from "../listings";
 import { advanceOrderAsBroker, cancelOrderAsBuyer, placeOrder } from "../orders";
-import { addAddress, ensureRestaurant, getAvailableSlots } from "../profile";
+import { addAddress, ensureRestaurant } from "../profile";
+import { getAvailableSlots, SLOT_DAYS } from "../slots";
 import { freshDatabase } from "./helpers";
 
 let handle: DbHandle;
@@ -24,7 +25,7 @@ afterEach(async () => {
 });
 
 async function homeOrder() {
-    const [slot] = await getAvailableSlots(handle.db, "z-nzb", SEEDED_AT);
+    const [slot] = await getAvailableSlots(handle.db, "z-nzb", "sample", SEEDED_AT);
     return placeOrder(handle.db, {
         buyerId: "c1",
         buyerType: "household",
@@ -49,10 +50,10 @@ describe("addresses and zones", () => {
     });
 
     it("gives checkout only future slots with room, per zone", async () => {
-        const slots = await getAvailableSlots(handle.db, "z-nzb", SEEDED_AT);
-        expect(slots).toHaveLength(6);
+        const slots = await getAvailableSlots(handle.db, "z-nzb", "sample", SEEDED_AT);
+        expect(slots).toHaveLength(SLOT_DAYS * 2);
         await handle.db.update(deliverySlots).set({ booked: 20 }).where(eq(deliverySlots.id, slots[0].id));
-        expect(await getAvailableSlots(handle.db, "z-nzb", SEEDED_AT)).toHaveLength(5);
+        expect(await getAvailableSlots(handle.db, "z-nzb", "sample", SEEDED_AT)).toHaveLength(SLOT_DAYS * 2 - 1);
 
         const { addresses, slotsByZone } = await getCheckoutData(handle.db, "c1", true, SEEDED_AT);
         expect(addresses.map((a) => a.zone?.id ?? null)).toEqual([null, "z-nzb"]);
