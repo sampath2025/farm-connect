@@ -26,9 +26,9 @@ publishing tool later. CI checks their lengths and wording (`npm run play:check`
 | `listing/en-US/full_description.txt` | Full description | 4,000 |
 | `whatsnew/whatsnew-en-US` | Release notes for the next release | 500 |
 
-**App category:** Food & Drink. **Tags:** Grocery, Food delivery. Never Finance or Medical, which can pull the app into the organization-only rules.
+**App category:** Food & Drink. Never Finance or Medical, which can pull the app into the organization-only rules.
 
-**Contact details:** your support email (required, shown publicly). A website is optional: use the link above.
+**Contact details:** your support email (required, shown publicly). Website: the link above.
 
 ## Release notes for 1.0.0 (first release, kept for the record)
 
@@ -36,61 +36,102 @@ publishing tool later. CI checks their lengths and wording (`npm run play:check`
 First release of FarmConnect for Nizamabad: fresh produce and rice from local farms, delivered next morning.
 ```
 
-## App content (Policy > App content)
+## App content (Monitor and improve > Policy and programs > App content)
 
-**Privacy policy:** the link above.
+Open the **Actioned** tab and press **Manage** beside each one. These answers match the app as of 24 December 2026.
+Change them whenever the app starts or stops collecting something.
 
-**App access:** "All or some functionality is restricted." Add one set of instructions:
+| Declaration | Answer |
+|---|---|
+| Privacy policy | The link above |
+| Ads | No, my app does not contain ads |
+| Sign in details | All or some functionality is restricted. See below |
+| Content ratings | See below |
+| Target audience and content | **18 and over** only. Not designed to appeal to children |
+| Data safety | See below |
+| Government apps | No |
+| Financial features | My app doesn't provide any financial features |
+| Health apps | My app does not have any health features |
+| Advertising ID | No |
 
-- Name: `Demo accounts`
-- Instructions: `No login details are needed. On the sign-in page, tap Farmer, Restaurant, Home delivery or Delivery partner under "Try a demo account" to enter that role. Tap another role at the top of the screen to switch.`
+**Why "no financial features" is true:** every order is paid on delivery, by cash or UPI, to the delivery partner.
+FarmConnect takes no payment, holds no money for anyone and offers no credit. Restaurants could pay within
+7 days until December 2026. Google Play rejected the app for it, so it was removed
+([docs/play-rejections.md](../../docs/play-rejections.md)).
 
-**Ads:** No, the app doesn't contain ads.
+### Sign in details
 
-**Content rating:** fill the IARC questionnaire with:
+Choose **All or some functionality in my app is restricted**, then add these four. The accounts are shared
+samples: they work from anywhere, never expire, need no code or email, and can't be locked, changed or deleted by
+other visitors.
 
-- Category: **All other app types**
-- Violence, fear, sexuality, language, controlled substances, crude humour: **No** to every question
-- Gambling or simulated gambling: **No**
-- Does the app allow users to interact or exchange content? **Yes** (farmers' listings are shown to buyers). Users can't chat with each other.
-- Does the app share the user's current physical location with other users? **No**
-- Does the app allow users to buy digital goods? **No** (physical produce only)
-- Is the app a web browser or search engine? **No**
+| Name | Username | Password |
+|---|---|---|
+| Home delivery | `priya@example.com` | `2468` |
+| Restaurant | `chef@example.com` | `2468` |
+| Farmer | `kisan@example.com` | `2468` |
+| Delivery partner | `broker@example.com` | `2468` |
 
-Expected rating: Everyone / 3+ (IARC may add "Users Interact").
+Any other information (the same for each):
 
-**Target audience and content:** 18 and over only. The app isn't designed to appeal to children.
+```
+Open the app, tap Sign in, enter the email and type 2468 in the 4-digit PIN box. Or tap the account's name under "Just looking? Use a sample account". The menu at the top right switches between the four. Sample orders aren't real and aren't delivered. A new account you create starts with an empty shop until a farmer near it lists something, so please review with these accounts.
+```
 
-**News app:** No.
+### Content ratings
 
-**Financial features:** "My app doesn't provide any financial features." Every order is paid on delivery, by cash
-or UPI, to the delivery partner. FarmConnect holds no money for anyone and offers no credit. (Restaurants could
-pay within 7 days until Dec 2026; Google Play read that as a financial feature and rejected the app, so it was
-removed. See docs/play-rejections.md.)
+Press **Start new questionnaire**, category **All other app types**.
 
-**Health:** "My app does not have any health features." Fresh produce is groceries, not nutrition or medical advice.
+- Violence, fear, sexuality, gambling, language, controlled substances, crude humour: **No** to every question
+- Can users interact or exchange content? **Yes**. Farmers write listings that buyers read. There is no chat.
+- Can users block other users, and report users or content? **Yes** to both
+- Is user content moderated? **Yes**. Three reports hide a listing until we check it, and an admin can remove it.
+- Does the app share a user's current physical location with others? **No**
+- Can users buy digital goods? **No**, only physical produce
+- Is it a browser, a search engine, or mainly news or education? **No**
 
-**Government apps:** No. FarmConnect isn't made by or for a government body.
+Expected rating: Everyone / 3+, with "Users Interact".
 
 ## Data safety
 
-**Overview**
+**Data collection and security**
 
 - Does your app collect or share any of the required user data types? **Yes**
 - Is all of the user data collected by your app encrypted in transit? **Yes**
-- Which ways can users request that their data is deleted? **In the app** (Your account > Delete my account) and **on the web** at the account deletion link above.
+- Which account creation methods does your app support? **Username and password**
+- Delete account link: https://farm-connect-alpha.vercel.app/delete-account
+- Can users ask for some or all of their data to be deleted without deleting the account? **No**
 
-**Data collected** (none of it is shared with third parties; Vercel and Neon store it as service providers, which Play doesn't count as sharing):
+**Data types.** Tick only these. For every one: **Collected**, not shared, not processed ephemerally.
 
 | Data type | Required or optional | Purposes |
 |---|---|---|
 | Personal info > Name | Required | App functionality, Account management |
 | Personal info > Email address | Required | App functionality, Account management |
-| Personal info > Phone number | Optional | App functionality |
-| Personal info > Address | Required to order | App functionality |
-| Financial info > Purchase history | Required to order | App functionality |
-| App activity > Other user-generated content (farm listings) | Farmers only | App functionality |
+| Personal info > User IDs | Required | App functionality, Account management |
+| Personal info > Address | Optional (given at checkout) | App functionality |
+| Personal info > Phone number | Optional (given at checkout) | App functionality |
+| Financial info > Purchase history | Optional (only people who order) | App functionality |
+| App activity > Other user-generated content | Optional (listings, order notes, reports, messages to us) | App functionality |
 
-For every row: **Collected**, not shared, not processed ephemerally.
+An address and a mobile number are optional in Play's sense because someone can use the app without them. An order
+needs both.
 
-Not collected: location (GPS), contacts, photos, files, payment card or bank details, health, messages, device IDs, analytics or crash data. The sign-in cookie records the IP address and browser type for security only.
+**Why "not shared":** Vercel and Neon store the data for us as service providers. The delivery partner sees a
+buyer's name, address and number because the buyer placed an order to be delivered. Play counts neither as sharing.
+
+**Not collected:** location, contacts, photos, files, card or bank details, health, device IDs, analytics or crash
+data. Sign-in records keep the IP address and browser type for security, and nothing works out a location from them.
+
+## Closed testing (before the first public release)
+
+New personal accounts need **at least 12 testers opted in for 14 days in a row** before **Apply for production**
+opens. Being on the email list isn't enough: each person opens the link, accepts, and stays in.
+
+1. **Test and release > Testing > Closed testing > Manage track > Testers**: add people to the email list. Aim for 15 or
+   more, because the count restarts if it drops below 12.
+2. **Feedback URL or email address:** https://farm-connect-alpha.vercel.app/contact
+3. Under **How testers join your test**, copy the link and send it to them. They need an Android phone signed in to
+   the Google account on the list.
+4. Ask them to use the app on several days, and keep a note of what they say and what you changed. **Apply for
+   production** asks how you found testers, how they used the app and what you improved.

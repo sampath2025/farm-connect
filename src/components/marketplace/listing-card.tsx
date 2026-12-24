@@ -14,6 +14,7 @@ import { formatPaise, pricePerKgPaise } from "@/lib/pricing";
 import { REPORT_REASONS } from "@/lib/report-reasons";
 import { blockFarmAction, reportListingAction } from "@/server/actions/moderation";
 import type { MarketplaceListing } from "@/server/listings";
+import { cn } from "@/lib/utils";
 
 interface ListingCardProps {
     listing: MarketplaceListing;
@@ -111,7 +112,7 @@ function ListingDetails({ listing, readyFrom, cartListing, onDone }: ListingCard
                 </fieldset>
                 <label className="block space-y-1.5 text-sm">
                     <span className="font-medium">Anything else we should know? (optional)</span>
-                    <textarea value={details} onChange={(event) => setDetails(event.target.value)} maxLength={500} rows={3} className={`${inputClass} h-auto py-3`} />
+                    <textarea value={details} onChange={(event) => setDetails(event.target.value)} maxLength={500} rows={3} className={cn(inputClass, "h-auto py-3")} />
                 </label>
                 <p className="text-xs text-muted-foreground">The farm isn&apos;t told who reported it.</p>
                 <div className="grid grid-cols-2 gap-2">

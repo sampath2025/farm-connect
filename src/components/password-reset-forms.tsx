@@ -12,6 +12,7 @@ import { authClient, friendlyAuthError } from "@/lib/auth-client";
 import { looksLikeEmail, normalizeIndianMobile } from "@/lib/phone";
 import { isPin } from "@/lib/pin";
 import { requestPinResetByPhoneAction, resetPinWithCodeAction } from "@/server/actions/recovery";
+import { cn } from "@/lib/utils";
 
 const cardClass = "w-full max-w-md space-y-5 rounded-3xl border bg-card p-5 sm:p-8";
 const linkClass = "font-medium text-primary underline underline-offset-4";
@@ -60,7 +61,7 @@ export function RecoveryCodeForm() {
             </Field>
             <Field label="Recovery code" hint="12 letters and numbers. You saw it when you signed up, and can make a new one in Account.">
                 <input
-                    className={`${inputClass} font-mono uppercase tracking-wider`}
+                    className={cn(inputClass, "font-mono uppercase tracking-wider")}
                     value={code}
                     onChange={(e) => setCode(e.target.value)}
                     required

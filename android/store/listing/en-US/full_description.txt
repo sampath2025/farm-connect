@@ -1,26 +1,31 @@
-FarmConnect links the farmers of Nizamabad district directly with homes and restaurants. Order by 10 PM and your produce is harvested, packed and delivered the next morning, at the farmer's own price plus one clear 15% margin.
+FarmConnect brings vegetables, fruit, herbs and rice from farms around Nizamabad to homes and restaurants. Order by 10 pm for the next morning, or pick a later slot.
 
 FOR HOMES
-• Fresh vegetables, fruit and herbs from farms in Ankapur, Armoor and Bodhan
-• Sona Masoori, Telangana Sona and HMT Sona rice in 10 and 25 kg bags, with the price per kilo shown
-• Ready-made weekly vegetable box in one tap
-• Morning or evening delivery slots across Nizamabad Town and Bodhan
-• Follow every order from placed to delivered, with a delivery code for safe hand-over
+• Vegetables, fruit, herbs and spices, with the farm's name on each
+• Rice in 10 and 25 kg bags, with the price per kilo shown
+• Ready-made boxes you can add in one tap
+• Morning and evening delivery slots in Nizamabad town and Bodhan
+• Follow each order, and give a four-digit code when it's in your hands
 
 FOR RESTAURANTS AND TIFFIN CENTRES
 • Order in bulk for the next morning's route
-• Kitchen staples box and "order again" from any past order
-• Every order itemised, with delivery and any small-cart fee shown
+• Repeat a past order in one tap
+• See every fee before you order
 
 FOR FARMERS
-• List your harvest from your phone at your own price
-• See tomorrow's harvest list of exactly what to pick
-• Get paid the day after delivery
+• List your harvest from your phone and set your own price
+• See what to pick for tomorrow
+• Keep track of what you've sold and what you're owed
 
 FOR DELIVERY PARTNERS
-• One board for pickups and drops on today's run
-• Confirm, dispatch and mark orders delivered with the buyer's code
+• The day's farm pickups and drops, in order
+• Close each delivery with the buyer's code
+• We approve every delivery partner before they see an order
 
-Pay on delivery, by cash or UPI. No middlemen, no market yard run, and every rupee of margin shown on the bill.
+CLEAR PRICES
+The price you see is the farmer's price plus 15%. Delivery and small-order fees show before you order. Pay the delivery partner when your order arrives, by cash or UPI. Nothing is paid in the app.
 
-Try it straight away: the sign-in page has demo accounts for every role.
+IN YOUR HANDS
+Report a listing, block a farm or write to us from the app. You can delete your account at any time.
+
+Want to look around first? Choose a sample account on the sign-in page. Sample orders aren't real and aren't delivered.

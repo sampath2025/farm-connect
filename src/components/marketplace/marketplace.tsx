@@ -14,6 +14,7 @@ import { getMarketplaceListings, marketplaceFilterSchema } from "@/server/listin
 import { deliveryIsOpen } from "@/server/partners";
 import { requireRole } from "@/server/session";
 import { worldOf } from "@/server/world";
+import { cn } from "@/lib/utils";
 
 const CATEGORIES = [
     { value: "", label: "All" },
@@ -81,7 +82,7 @@ export async function Marketplace({ buyerType, title, subtitle, shopHref, search
             <div className="space-y-3">
                 <form role="search" action={riceBags ? `${shopHref}/rice` : shopHref} className="relative">
                     <Search aria-hidden className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
-                    <input type="search" name="q" defaultValue={search} enterKeyHint="search" maxLength={100} className={`${inputClass} rounded-full pl-12 pr-12 [&::-webkit-search-cancel-button]:hidden`} placeholder="Search produce or farms" aria-label="Search produce or farms" />
+                    <input type="search" name="q" defaultValue={search} enterKeyHint="search" maxLength={100} className={cn(inputClass, "rounded-full pl-12 pr-12 [&::-webkit-search-cancel-button]:hidden")} placeholder="Search produce or farms" aria-label="Search produce or farms" />
                     {filter.category && <input type="hidden" name="category" value={filter.category} />}
                     {search && (
                         <Link href={riceBags ? `${shopHref}/rice` : chipHref("").split("?")[0]} aria-label="Clear search" className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-muted">

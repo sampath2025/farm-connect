@@ -24,9 +24,10 @@ that, so this guide starts there.
    | Policy in the mail | Usual cause in FarmConnect | Fix |
    |---|---|---|
    | Play Console Requirements (organization account needed) | A financial, health or government answer in **App content**, a Finance or Medical category, or app text that reads as credit, loans, payments held for people, or medical claims | Correct the answers from `android/store/README.md`, set the category to Food & Drink, and take the feature or wording out of the app |
-   | Data safety | The form doesn't match what the app collects | Redo it from the Data safety table in `android/store/README.md` |
+   | User Data / Data safety | The form doesn't match what the app collects. Until it is corrected, it says that the app collects nothing | Redo it from the Data safety table in `android/store/README.md` |
    | Metadata / store listing | Listing text or images promise something the app doesn't do, or keyword stuffing | Edit `android/store/listing/en-US/*` and the images, then re-upload |
-   | Broken functionality / app access | The reviewer couldn't get in | Check the demo account instructions in **App content > Sign in details** still work on the live site |
+   | Broken functionality / app access | The reviewer couldn't get in | Check the four sample accounts in **App content > Sign in details** still sign in on the live site with PIN 2468 |
+   | User-generated content | No way to report a listing or block a farm, or no terms agreed before someone lists | All three are in the app since Dec 2026: check they still work |
    | Account deletion | The deletion link doesn't work | Open https://farm-connect-alpha.vercel.app/delete-account and fix it |
 
 3. **Fix the app first if the app is the cause.** Make the change in a pull request. `npm run play:check` must
@@ -69,4 +70,4 @@ is already done for FarmConnect.
 
 | Date | Policy | Cause | Fix | Resubmitted | Result |
 |---|---|---|---|---|---|
-| 2026-12-23 | Play Console Requirements (organization account) | The app offered restaurants a 7-day "pay later" with a credit limit, shown on the home page and in the store banner, and possibly a financial answer in App content | Pay later removed for new orders; wording, banner and home screenshot redone; answers set to no financial, health or government features | | |
+| 2026-12-23 | Play Console Requirements (organization account) | The app offered restaurants a 7-day "pay later" with a credit limit, shown on the home page and in the store banner, and possibly a financial answer in App content | Pay later removed for new orders; wording, banner and home screenshot redone; answers set to no financial, health or government features | 2026-12-23 | Approved the same day, for closed testing |

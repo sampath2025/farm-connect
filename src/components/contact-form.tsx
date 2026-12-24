@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
 import { SUPPORT_TOPICS } from "@/lib/support-topics";
 import { sendSupportMessageAction } from "@/server/actions/support";
+import { cn } from "@/lib/utils";
 
 export function ContactForm({ name, email, topic }: { name: string; email: string; topic: string }) {
     const [form, setForm] = useState({ name, email, topic, message: "", website: "" });
@@ -56,7 +57,7 @@ export function ContactForm({ name, email, topic }: { name: string; email: strin
                 </Field>
             </div>
             <Field label="Your message" hint="For an order, add its number. Never send your PIN or recovery code.">
-                <textarea className={`${inputClass} h-auto py-3`} rows={5} value={form.message} onChange={set("message")} required minLength={10} maxLength={2000} />
+                <textarea className={cn(inputClass, "h-auto py-3")} rows={5} value={form.message} onChange={set("message")} required minLength={10} maxLength={2000} />
             </Field>
             {/* Hidden from people; scripts that fill every box give themselves away. */}
             <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">

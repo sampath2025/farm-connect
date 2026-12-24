@@ -2,19 +2,23 @@
 
 A farm-to-table marketplace that connects farmers with restaurants and households. Farmers list their harvest and set a base price, restaurants order in bulk, households order for home delivery in a chosen slot, and a delivery partner layer handles logistics and adds a transparent margin.
 
-> **Status:** Phase 1 in progress. Every screen now runs on the database: farmers list produce, restaurants order in bulk, households order for home delivery in a slot, and the delivery partner moves orders to delivered. Sign-in with roles guards each dashboard. AI features come next. See the roadmap below.
+> **Status:** live at https://farm-connect-alpha.vercel.app and in closed testing on Google Play. Farmers list produce, homes and restaurants order, delivery partners deliver, and an admin approves partners and checks reports. See the roadmap below.
 
 ## Features today
 
 | Area | Route | What it does |
 | --- | --- | --- |
-| Landing | `/` | Product overview and calls to action |
-| Sign in | `/login`, `/forgot-password`, `/reset-password` | One-tap demo accounts on top; below them, real sign-in and sign-up with an email and a 4-digit PIN as a farmer, restaurant or home delivery customer. Five wrong PINs lock that email for 15 minutes; a forgotten PIN or email is recovered by an emailed link, found from the email or the mobile number given at checkout, and new accounts get an email confirmation link |
-| Farmer | `/farmer` | Set up a farm, publish and edit listings, see orders and earnings |
-| Restaurant | `/restaurant`, `/restaurant/checkout`, `/restaurant/orders` | Bulk marketplace with minimum orders, checkout and order tracking |
-| Home delivery | `/shop`, `/shop/checkout`, `/shop/orders` | Household marketplace, delivery address and slot, zone delivery fee, order tracking and cancel |
-| Delivery partner | `/broker` | Open orders board: confirm, dispatch, deliver or cancel |
-| Vertical farming | `/vertical-farming` | Educational page on vertical farming |
+| Landing | `/` | What FarmConnect is, for signed-out visitors. Signed-in people go straight to their own home |
+| Sign in | `/login`, `/welcome`, `/forgot-password` | Email and a 4-digit PIN. New accounts agree to the terms and get a recovery code, which sets a new PIN without any email. Five wrong PINs lock that email for 15 minutes. One tap opens a sample account |
+| Home delivery | `/shop`, `/shop/checkout`, `/shop/orders` | Shop, ready-made boxes, delivery address and slot, order tracking and cancel |
+| Restaurant | `/restaurant`, `/restaurant/checkout`, `/restaurant/orders` | The same shop in bulk, on the next morning's route |
+| Farmer | `/farmer` | Set up a farm, list and edit produce, see what to pick and what is owed |
+| Delivery partner | `/broker`, `/broker/run` | Open orders and the day's run. Only approved partners get in |
+| Manage | `/admin` | Reports, delivery partners, messages and recovery codes, for the emails in `ADMIN_EMAILS` |
+| Account | `/account` | PIN, recovery code, blocked farms, delete account |
+| Help | `/help`, `/contact`, `/terms`, `/privacy`, `/delete-account` | Open to everyone, signed in or not |
+
+Sample accounts and real accounts share the code and the database, and never see each other's farms, orders or people.
 
 ## Tech stack
 
@@ -33,13 +37,13 @@ Requires Node.js 22 or later.
 ```bash
 npm install
 npm run db:migrate   # creates the local database in .data/pglite
-npm run db:seed      # adds demo farms, restaurants, listings and delivery slots
+npm run db:seed      # adds sample farms, restaurants, listings and delivery slots
 npm run dev
 ```
 
 No database server is needed locally. Set `DATABASE_URL` to use a real Postgres instead.
 
-Every demo account signs in with the password `farmconnect-demo`, and the sign-in page has buttons that fill them in:
+Every sample account signs in with the PIN `2468`, and the sign-in page has a button for each kind:
 
 | Role | Email |
 | --- | --- |
@@ -48,7 +52,7 @@ Every demo account signs in with the password `farmconnect-demo`, and the sign-i
 | Delivery partner | `broker@example.com` |
 | Home delivery customer | `priya@example.com`, `arjun@example.com` |
 
-Dashboards check the signed-in role on the server: a farmer who opens `/broker` is sent back to `/farmer`. Anyone can sign up as a farmer, restaurant or customer; delivery partner and admin accounts can't be self-assigned.
+Dashboards check the signed-in role on the server: a farmer who opens `/broker` is sent back to `/farmer`. Anyone can sign up as a farmer, restaurant, customer or delivery partner. A delivery partner sees nothing until an admin approves them, and nobody can make themselves an admin.
 
 If you set up the database before sign-in existed, run `npm run db:reset && npm run db:seed` once.
 
@@ -62,6 +66,8 @@ Then open http://localhost:3000.
 | `npm run lint` | Run ESLint |
 | `npm run typecheck` | Type-check with `tsc` |
 | `npm test` | Run the test suite |
+| `npm run test:e2e` | Walk every role through a running production build on this computer (see `scripts/e2e.mjs`) |
+| `npm run play:check` | Check the app's wording and the store listing against Google Play's rules |
 | `npm run db:generate` | Generate a migration after editing `src/db/schema.ts` |
 | `npm run db:migrate` | Apply migrations |
 | `npm run db:seed` | Add demo data (skipped if data exists) |
@@ -71,7 +77,7 @@ Copy `.env.example` to `.env.local` for local settings. Never commit real secret
 
 ## Deploying
 
-The app deploys to Vercel with a Neon Postgres database, both on free plans. Setup takes about ten minutes; see [docs/deploy.md](docs/deploy.md). `GET /api/health` reports whether the deployed app can reach its database. PIN reset and email confirmation emails go out through [Resend](https://resend.com) once `RESEND_API_KEY` and `EMAIL_FROM` are set; see `.env.example`.
+The app deploys to Vercel with a Neon Postgres database, both on free plans. Setup takes about ten minutes; see [docs/deploy.md](docs/deploy.md). `GET /api/health` reports whether the deployed app can reach its database. Emails are optional: they go out through [Resend](https://resend.com) once `RESEND_API_KEY` and `EMAIL_FROM` are set; see `.env.example`.
 
 The Android app for Google Play wraps the live site as a Trusted Web Activity; see [docs/android-play-store.md](docs/android-play-store.md).
 
@@ -80,7 +86,7 @@ The Android app for Google Play wraps the live site as a Trusted Web Activity; s
 ```
 src/
   app/
-    (dashboard)/     role dashboards: farmer, restaurant, broker, vertical-farming
+    (dashboard)/     role homes: shop, restaurant, farmer, broker, admin, account
     api/auth/        Better Auth endpoints
     login/           sign-in and sign-up
     page.tsx         landing page
@@ -88,7 +94,7 @@ src/
   db/                schema, database client and seed data
   server/            auth, sessions, orders, listings and delivery logic (server only)
   contexts/          cart (kept in the browser; the server prices every order)
-  lib/               pricing, mock data and utilities
+  lib/               pricing, rules and utilities
   types/             domain types: User, Product, Listing, Order
 ```
 

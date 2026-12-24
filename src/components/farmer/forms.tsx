@@ -12,6 +12,7 @@ import { addDays, istDate } from "@/lib/delivery-date";
 import { LISTING_RULES } from "@/lib/listing-rules";
 import { formatPaise, unitPricePaise } from "@/lib/pricing";
 import { archiveListingAction, createFarmAction, createListingAction, updateListingAction } from "@/server/actions/farmer";
+import { cn } from "@/lib/utils";
 
 const rupeesToPaise = (value: string) => Math.round(Number(value) * 100);
 /** Today in India, where the farms are, whatever the phone's clock is set to. */
@@ -192,7 +193,7 @@ function ListingFields({ farms, products, onDone }: NewListingFormProps & { onDo
                 <input className={inputClass} type="number" inputMode="numeric" min={1} value={form.minHousehold} onChange={set("minHousehold")} required />
             </Field>
             <Field label="A few words about it (optional)" className="col-span-2">
-                <textarea className={`${inputClass} h-auto py-3`} rows={3} maxLength={1000} value={form.description} onChange={set("description")} placeholder="Variety, how it was grown, how long it keeps" />
+                <textarea className={cn(inputClass, "h-auto py-3")} rows={3} maxLength={1000} value={form.description} onChange={set("description")} placeholder="Variety, how it was grown, how long it keeps" />
             </Field>
 
             <div className="col-span-2 space-y-3 rounded-2xl bg-muted/60 p-4 text-sm">

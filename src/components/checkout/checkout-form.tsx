@@ -15,6 +15,7 @@ import { deliveryFeeFor, formatPaise, SMALL_CART, smallCartFeeFor, type BuyerTyp
 import { placeOrderAction, refreshCartAction } from "@/server/actions/orders";
 import { AddressForm } from "./address-form";
 import type { CheckoutAddress, CheckoutSlot, ServedArea } from "./types";
+import { cn } from "@/lib/utils";
 
 interface CheckoutFormProps {
     buyerType: BuyerType;
@@ -289,7 +290,7 @@ export function CheckoutForm({ buyerType, addresses, slotsByZone, areas, shopHre
                             </span>
                         </Field>
                         <Field label="Note for the delivery partner (optional)">
-                            <textarea value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} rows={2} className={`${inputClass} h-auto py-3`} placeholder={household ? "Gate, floor or landmark" : "Back entrance or receiving hours"} />
+                            <textarea value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} rows={2} className={cn(inputClass, "h-auto py-3")} placeholder={household ? "Gate, floor or landmark" : "Back entrance or receiving hours"} />
                         </Field>
                     </section>
                 )}
