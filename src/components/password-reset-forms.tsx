@@ -114,7 +114,7 @@ export function EmailResetForm() {
         return (
             <div className={cardClass} role="status">
                 <h2 className="font-semibold">Check your email</h2>
-                <p className="text-sm text-muted-foreground">If that matches a FarmConnect account, a link to choose a new PIN is on its way to the address you sign in with. It works for one hour.</p>
+                <p className="text-sm text-muted-foreground">If that matches one of our accounts, a link to choose a new PIN is on its way to the address you sign in with. It works for one hour.</p>
             </div>
         );
     }

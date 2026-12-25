@@ -1,9 +1,12 @@
-# Play Console steps for FarmConnect
+# Play Console steps for Indur Fresh Farms
 
-As of 24 December 2026. Closed testing is already approved and nothing is waiting for review. These steps correct
+As of 25 December 2026. Closed testing is already approved and nothing is waiting for review. These steps correct
 the answers and store text that no longer match the app, so the next review reads the same app it opens.
 
-Do them in this order. Save each page. Nothing reaches Google until step 6.
+Do them in this order. Save each page. Nothing reaches Google until step 7.
+
+**Steps 1 to 4 can be done now.** Do steps 5 to 7 only after the site itself says Indur Fresh Farms, so the store page
+and the app say the same name when Google opens them.
 
 ## 1. Data safety
 
@@ -76,21 +79,34 @@ Untick 13-15 and 16-17. Keep **18 and over** only. The app asks people to confir
 
 The live text still offers "Pay later, settled within 7 days", which the app no longer does.
 
+- App name: `Indur Fresh Farms: Nizamabad`
 - Short description: paste `short-description.txt`
 - Full description: paste `full-description.txt`
 - Feature graphic: `feature-graphic.png`
 - Phone screenshots: delete the old six, then add `1-home.png` to `6-delivery-partner.png` in order
 
-App name, icon, category (Food & Drink), contact email and website are already right.
+Icon, category (Food & Drink), contact email and website are already right.
 
 **Leave as they are:** Financial features (none), Health (none), Government (no), Ads (no), Advertising ID (no),
-Privacy policy. No new Android build is needed.
+Privacy policy.
 
-## 6. Send it
+## 6. The new Android build
 
-**Publishing overview > Send changes for review.** Check that the list shows the five items above first.
+The name under the app's icon is part of the Android file, so it needs a new one. The app's package name, its web
+address and the testers' join link stay the same.
 
-## 7. Get 12 testers in
+1. On GitHub, open the repository's **Actions** tab > **Android app**. If no run is newer than the day the name went
+   live, press **Run workflow** on branch `main` and wait about 5 minutes.
+2. Open the newest run and download **farmconnect-android-N**. Unzip it. The file for Play is `app-release-bundle.aab`.
+3. **Test and release > Testing > Closed testing > Manage track > Create new release**
+4. Upload `app-release-bundle.aab`, paste `release-notes.txt` as the release notes, then **Next** and **Save**.
+
+## 7. Send it
+
+**Publishing overview > Send changes for review.** Check that the list shows the store listing, the new release and the
+four App content changes first.
+
+## 8. Get 12 testers in
 
 **Test and release > Testing > Closed testing > Manage track > Testers**
 
@@ -114,4 +130,5 @@ Google decides the review, so nothing here is a promise.
 | Organization-only rule, which caused the first rejection on 23 December | Pay later is gone from the app. Step 5 takes it off the store page | https://support.google.com/googleplay/android-developer/answer/10788890 |
 | Reports about listings that nobody answers | Your own account made the admin, so reports reach you | https://support.google.com/googleplay/android-developer/answer/9876937 |
 | A new account finds an empty shop | The note in step 2, and real farmers listing before the public release | https://support.google.com/googleplay/android-developer/answer/9898783 |
-| Too few testers, or testers who don't use it | Step 7 | https://support.google.com/googleplay/android-developer/answer/14151465 |
+| The name reads like someone else's. "Indhur" is a registered brand in India for fresh fruit and vegetables | A trademark lawyer's check of Indur Fresh Farms. Nothing in Play Console settles it | https://support.google.com/googleplay/android-developer/answer/9888374 |
+| Too few testers, or testers who don't use it | Step 8 | https://support.google.com/googleplay/android-developer/answer/14151465 |

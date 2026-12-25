@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Check, ChevronDown, Home, Loader2, Sprout, Truck, UtensilsCrossed, type LucideIcon } from "lucide-react";
 import { openSampleAccount } from "@/components/sample-login-button";
 import { DEMO_ACCOUNTS, type DemoAccount } from "@/lib/demo";
+import { APP_NAME } from "@/lib/brand";
 
 const ICONS: Record<DemoAccount["role"], LucideIcon> = {
     farmer: Sprout,
@@ -13,7 +14,7 @@ const ICONS: Record<DemoAccount["role"], LucideIcon> = {
 };
 
 /**
- * In the sample accounts only: a header menu that jumps between the four sides of FarmConnect
+ * In the sample accounts only: a header menu that jumps between the four sides of the app
  * without going through the sign-in page.
  */
 export function RoleSwitcher({ current }: { current: DemoAccount["role"] }) {
@@ -91,7 +92,7 @@ export function RoleSwitcher({ current }: { current: DemoAccount["role"] }) {
                     onKeyDown={moveFocus}
                     className="fixed inset-x-4 top-[4.25rem] z-50 overflow-hidden rounded-2xl border border-border/70 bg-card p-1.5 shadow-xl shadow-primary/10 sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-80"
                 >
-                    <p className="px-3 pb-1.5 pt-2 text-sm font-medium text-muted-foreground">See FarmConnect as</p>
+                    <p className="px-3 pb-1.5 pt-2 text-sm font-medium text-muted-foreground">See {APP_NAME} as</p>
                     {DEMO_ACCOUNTS.map((account) => {
                         const Icon = ICONS[account.role];
                         const selected = account.role === current;

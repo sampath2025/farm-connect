@@ -3,7 +3,7 @@ import { AuthPageShell } from "@/components/auth-page-shell";
 import { ResetPasswordForm } from "@/components/password-reset-forms";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Choose a new PIN · FarmConnect" };
+export const metadata: Metadata = { title: "Choose a new PIN" };
 
 export default async function ResetPasswordPage({ searchParams }: { searchParams: Promise<{ token?: string; error?: string }> }) {
     const { token, error } = await searchParams;

@@ -38,7 +38,7 @@ describe("PIN reset", () => {
         await auth.api.requestPasswordReset({ body: { email: "meera@example.com", redirectTo: "/reset-password" } });
         expect(sent).toHaveLength(1);
         expect(sent[0].to).toBe("meera@example.com");
-        expect(sent[0].subject).toBe("Reset your FarmConnect PIN");
+        expect(sent[0].subject).toBe("Reset your Indur Fresh Farms PIN");
 
         // The link goes to Better Auth's check, which then redirects to /reset-password?token=…
         const link = linkIn(sent[0]);
@@ -161,7 +161,7 @@ describe("email check on sign-up", () => {
         expect(result.token).toBeTruthy();
         expect(result.user.emailVerified).toBe(false);
         expect(sent).toHaveLength(1);
-        expect(sent[0].subject).toBe("Confirm your email for FarmConnect");
+        expect(sent[0].subject).toBe("Confirm your email for Indur Fresh Farms");
 
         const token = linkIn(sent[0]).searchParams.get("token")!;
         await auth.api.verifyEmail({ query: { token } });
@@ -195,7 +195,7 @@ describe("sendEmail", () => {
 
     it("posts to Resend with the configured sender", async () => {
         process.env.RESEND_API_KEY = "re_test";
-        process.env.EMAIL_FROM = "FarmConnect <hello@farmconnect.example>";
+        process.env.EMAIL_FROM = "Indur Fresh Farms <hello@indurfreshfarms.example>";
         const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
         vi.stubGlobal("fetch", fetchMock);
         await sendEmail({ to: "meera@example.com", subject: "Hello", text: "Body" });
@@ -203,6 +203,6 @@ describe("sendEmail", () => {
         const [url, init] = fetchMock.mock.calls[0];
         expect(url).toBe("https://api.resend.com/emails");
         expect(init.headers.Authorization).toBe("Bearer re_test");
-        expect(JSON.parse(init.body)).toMatchObject({ from: "FarmConnect <hello@farmconnect.example>", to: ["meera@example.com"] });
+        expect(JSON.parse(init.body)).toMatchObject({ from: "Indur Fresh Farms <hello@indurfreshfarms.example>", to: ["meera@example.com"] });
     });
 });

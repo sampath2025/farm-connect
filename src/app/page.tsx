@@ -12,6 +12,7 @@ import { PRODUCE_PHOTOS } from "@/lib/photos";
 import { formatPaise, MARGIN_RATE, pricePerKgPaise, unitPricePaise } from "@/lib/pricing";
 import { homeFor } from "@/lib/roles";
 import { getCurrentUser } from "@/server/session";
+import { APP_NAME } from "@/lib/brand";
 
 const MARGIN_PERCENT = Math.round(MARGIN_RATE.household * 100);
 const CUTOFF_LABEL = `${CUTOFF_HOUR_IST - 12} pm`;
@@ -173,7 +174,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             <footer className="border-t bg-card">
                 <div className="mx-auto max-w-6xl px-5 py-6 sm:px-8">
                     <SiteFooterLinks />
-                    <p className="mt-2 text-sm text-muted-foreground">© {new Date().getFullYear()} FarmConnect, by SamBhu Labs</p>
+                    <p className="mt-2 text-sm text-muted-foreground">© {new Date().getFullYear()} {APP_NAME}, by SamBhu Labs</p>
                 </div>
             </footer>
         </div>

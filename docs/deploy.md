@@ -1,6 +1,6 @@
-# Deploying Farm Connect
+# Deploying Indur Fresh Farms
 
-Farm Connect runs on **Vercel** (Next.js hosting) with a **Neon** Postgres database. Both have free plans that are enough for a live demo.
+Indur Fresh Farms runs on **Vercel** (Next.js hosting) with a **Neon** Postgres database. Both have free plans that are enough for a live demo.
 
 ## One-time setup
 
@@ -12,11 +12,11 @@ Farm Connect runs on **Vercel** (Next.js hosting) with a **Neon** Postgres datab
    | --- | --- | --- |
    | `AUTH_SECRET` | output of `openssl rand -hex 32`, run on your own computer | yes |
    | `NEXT_PUBLIC_DEMO_MODE` | `true` to load the sample accounts and show their sign-in buttons. Google Play's reviewers use them, so keep it on | while the app is on Google Play |
-   | `ADMIN_EMAILS` | comma-separated emails of the people who run FarmConnect | to approve delivery partners, check reports and answer messages |
-   | `BETTER_AUTH_URL` | your custom domain, e.g. `https://farmconnect.in` | only with a custom domain |
+   | `ADMIN_EMAILS` | comma-separated emails of the people who run the app | to approve delivery partners, check reports and answer messages |
+   | `BETTER_AUTH_URL` | your custom domain, e.g. `https://indurfreshfarms.com` | only with a custom domain |
    | `DATABASE_POOL_MAX` | connections per function (default 3 on Vercel) | no |
    | `RESEND_API_KEY` | an API key from [Resend](https://resend.com) (free plan: 3,000 emails a month) | for PIN reset and email confirmation |
-   | `EMAIL_FROM` | e.g. `FarmConnect <hello@your-domain.com>`, on a domain you verified in Resend | with `RESEND_API_KEY` |
+   | `EMAIL_FROM` | e.g. `Indur Fresh Farms <hello@your-domain.com>`, on a domain you verified in Resend | with `RESEND_API_KEY` |
 
 4. **Deploy:** redeploy the project (or push a commit). Every pull request gets its own preview URL; merging to `main` deploys production.
 

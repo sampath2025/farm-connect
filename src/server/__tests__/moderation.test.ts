@@ -110,14 +110,14 @@ describe("what can be written in a listing", () => {
     });
     it("refuses abuse and things that aren't produce, wherever they are written", async () => {
         expect(checkListingText("these SHIT onions")).toMatch(/isn't allowed/);
-        expect(checkListingText("Homemade toddy")).toMatch(/only for fresh produce/);
+        expect(checkListingText("Homemade toddy")).toMatch(/^Only fresh produce and grain/);
         await expect(
             createListing(handle.db, "real-farmer", "f-real", { productId: "p2", title: "Onions", description: "Call 9848012345", quantityAvailable: 5, basePricePaise: 4_000, availableFrom: "2026-12-01" })
         ).rejects.toMatchObject({ code: "invalid_input" });
     });
 });
 
-describe("writing to FarmConnect", () => {
+describe("writing to us", () => {
     const message = { name: "Meera", email: "Meera@mail.test", topic: "privacy", message: "Please send me a copy of my data." };
 
     it("keeps the message until staff deal with it", async () => {

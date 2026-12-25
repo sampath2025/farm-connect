@@ -1,4 +1,5 @@
 import { demoAccountFor } from "@/lib/demo";
+import { APP_NAME } from "@/lib/brand";
 
 /** One email the app sends: a PIN reset link or an email check link. */
 export type Email = { to: string; subject: string; text: string };
@@ -15,7 +16,7 @@ export function emailEnabled(env: Record<string, string | undefined> = process.e
     return Boolean(env.RESEND_API_KEY?.trim());
 }
 
-const DEFAULT_FROM = "FarmConnect <onboarding@resend.dev>";
+const DEFAULT_FROM = `${APP_NAME} <onboarding@resend.dev>`;
 
 export const sendEmail: SendEmail = async (email) => {
     // The shared demo accounts use example.com addresses that nobody reads.
@@ -50,36 +51,36 @@ export const sendEmail: SendEmail = async (email) => {
 /** Names the address it went to, so the same email answers "which email did I sign up with?". */
 export function resetPasswordEmail(name: string, url: string, email: string): Omit<Email, "to"> {
     return {
-        subject: "Reset your FarmConnect PIN",
+        subject: `Reset your ${APP_NAME} PIN`,
         text: [
             `Hi ${name},`,
             "",
-            `You sign in to FarmConnect with this email address: ${email}`,
+            `You sign in to ${APP_NAME} with this email address: ${email}`,
             "",
-            "Someone asked to reset the PIN for your FarmConnect account. To choose a new one, open this link within the next hour:",
+            `Someone asked to reset the PIN for your ${APP_NAME} account. To choose a new one, open this link within the next hour:`,
             "",
             url,
             "",
             "If it wasn't you, ignore this email and your PIN stays the same.",
             "",
-            "FarmConnect",
+            APP_NAME,
         ].join("\n"),
     };
 }
 
 export function verifyEmailEmail(name: string, url: string): Omit<Email, "to"> {
     return {
-        subject: "Confirm your email for FarmConnect",
+        subject: `Confirm your email for ${APP_NAME}`,
         text: [
             `Hi ${name},`,
             "",
-            "Welcome to FarmConnect. Please confirm this is your email address by opening this link within the next 24 hours:",
+            `Welcome to ${APP_NAME}. Please confirm this is your email address by opening this link within the next 24 hours:`,
             "",
             url,
             "",
             "If you didn't create an account, ignore this email.",
             "",
-            "FarmConnect",
+            APP_NAME,
         ].join("\n"),
     };
 }

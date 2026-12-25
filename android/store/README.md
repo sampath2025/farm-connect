@@ -1,6 +1,6 @@
 # Google Play store kit
 
-Everything to paste or upload in Play Console for FarmConnect. Character limits are Play's.
+Everything to paste or upload in Play Console for Indur Fresh Farms. Character limits are Play's.
 
 | File | Where it goes in Play Console |
 |---|---|
@@ -8,7 +8,7 @@ Everything to paste or upload in Play Console for FarmConnect. Character limits 
 | `feature-graphic.png` (1024 × 500) | Main store listing > Feature graphic |
 | `screenshots/1-home.png` … `6-delivery-partner.png` (1080 × 1920) | Main store listing > Phone screenshots, in this order |
 
-The pictures show the live app on 24 December 2026, cropped below the sample-account strip. Redo them when these
+The pictures show the live app on 25 December 2026, cropped below the sample-account strip. Redo them when these
 screens change.
 
 Links to use:
@@ -58,7 +58,7 @@ Change them whenever the app starts or stops collecting something.
 | Advertising ID | No |
 
 **Why "no financial features" is true:** every order is paid on delivery, by cash or UPI, to the delivery partner.
-FarmConnect takes no payment, holds no money for anyone and offers no credit. Restaurants could pay within
+Indur Fresh Farms takes no payment, holds no money for anyone and offers no credit. Restaurants could pay within
 7 days until December 2026. Google Play rejected the app for it, so it was removed
 ([docs/play-rejections.md](../../docs/play-rejections.md)).
 

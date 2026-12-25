@@ -175,7 +175,7 @@ function ListingFields({ farms, products, onDone }: NewListingFormProps & { onDo
             </Field>
             {price > 0 && (
                 <p className="col-span-2 -mt-2 text-xs text-muted-foreground">
-                    You get {formatPaise(price)} per {unit}. Buyers pay {formatPaise(unitPricePaise(price, "household"))}, which adds FarmConnect&apos;s 15%.
+                    You get {formatPaise(price)} per {unit}. Buyers pay {formatPaise(unitPricePaise(price, "household"))}, which adds our 15%.
                 </p>
             )}
             {unit === "bag" && (
