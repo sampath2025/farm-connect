@@ -95,10 +95,11 @@ Privacy policy.
 The name under the app's icon is part of the Android file, so it needs a new one. The app's package name, its web
 address and the testers' join link stay the same.
 
-1. On GitHub, open the repository's **Actions** tab > **Android app** > the newest run, and download
-   **farmconnect-android-N**. Unzip it. The file for Play is `app-release-bundle.aab`.
-2. **Test and release > Testing > Closed testing > Manage track > Create new release**
-3. Upload `app-release-bundle.aab`, paste `release-notes.txt` as the release notes, then **Next** and **Save**.
+1. On GitHub, open the repository's **Actions** tab > **Android app**. If no run is newer than the day the name went
+   live, press **Run workflow** on branch `main` and wait about 5 minutes.
+2. Open the newest run and download **farmconnect-android-N**. Unzip it. The file for Play is `app-release-bundle.aab`.
+3. **Test and release > Testing > Closed testing > Manage track > Create new release**
+4. Upload `app-release-bundle.aab`, paste `release-notes.txt` as the release notes, then **Next** and **Save**.
 
 ## 7. Send it
 
