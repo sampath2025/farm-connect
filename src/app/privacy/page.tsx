@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/legal-page";
+import { APP_NAME, PREVIOUS_APP_NAME } from "@/lib/brand";
 
 export const metadata: Metadata = {
-    title: "Privacy policy · FarmConnect",
-    description: "What FarmConnect collects, why, who it is shared with, how long it is kept and how to delete it.",
+    title: "Privacy policy",
+    description: `What ${APP_NAME} collects, why, who it is shared with, how long it is kept and how to delete it.`,
 };
 
 export default function PrivacyPage() {
     return (
-        <LegalPage title="Privacy policy" updated="24 December 2026">
+        <LegalPage title="Privacy policy" updated="25 December 2026">
             <p>
-                FarmConnect connects farmers around Nizamabad, Telangana, with homes, restaurants and delivery partners. It is made and run by <strong>SamBhu Labs</strong>. This policy covers the FarmConnect Android app and this website, which are the same service.
+                {APP_NAME} connects farmers around Nizamabad, Telangana, with homes, restaurants and delivery partners. It is made and run by <strong>SamBhu Labs</strong>, and was called {PREVIOUS_APP_NAME} until December 2026. This policy covers the {APP_NAME} Android app and this website, which are the same service.
             </p>
             <p>
                 For any question or request about your data, <Link href="/contact?topic=privacy">write to us here</Link>. You don&apos;t need to sign in.
@@ -90,7 +91,7 @@ export default function PrivacyPage() {
             <p>The sample accounts are shared by everyone who looks around. The app doesn&apos;t ask for personal details there, and clears what visitors leave behind each day.</p>
 
             <h2>Children</h2>
-            <p>FarmConnect is for people aged 18 and over. We don&apos;t knowingly collect data from anyone younger.</p>
+            <p>{APP_NAME} is for people aged 18 and over. We don&apos;t knowingly collect data from anyone younger.</p>
 
             <h2>Changes</h2>
             <p>If this policy changes, the new version is posted here with a new date at the top.</p>

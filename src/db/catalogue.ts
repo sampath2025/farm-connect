@@ -58,7 +58,7 @@ export function catalogueProducts(): NewProduct[] {
     ].map((p) => ({ ...p, imageUrl: PRODUCE_PHOTOS[p.id!] }));
 }
 
-/** Where FarmConnect delivers to homes and kitchens, and what a home delivery costs there. */
+/** Where we deliver to homes and kitchens, and what a home delivery costs there. */
 export const DELIVERY_ZONES = [
     {
         id: "z-nzb",

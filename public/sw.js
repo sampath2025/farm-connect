@@ -1,9 +1,9 @@
 /*
- * FarmConnect's service worker does one job: when a page can't be loaded because there's no
+ * The service worker does one job: when a page can't be loaded because there's no
  * connection, it shows a page that says so, with a button to try again. It never stores the pages
  * people visit, because those hold their orders and addresses.
  */
-const CACHE = "farmconnect-offline-v1";
+const CACHE = "farmconnect-offline-v2";
 const OFFLINE_URL = "/offline.html";
 
 self.addEventListener("install", (event) => {

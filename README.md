@@ -1,4 +1,7 @@
-# FarmConnect
+# Indur Fresh Farms
+
+Called FarmConnect until December 2026. The repository, the web address, the Android package name and the storage
+keys keep the old name. The name people see lives in `src/lib/brand.ts`.
 
 A farm-to-table marketplace that connects farmers with restaurants and households. Farmers list their harvest and set a base price, restaurants order in bulk, households order for home delivery in a chosen slot, and a delivery partner layer handles logistics and adds a transparent margin.
 
@@ -8,7 +11,7 @@ A farm-to-table marketplace that connects farmers with restaurants and household
 
 | Area | Route | What it does |
 | --- | --- | --- |
-| Landing | `/` | What FarmConnect is, for signed-out visitors. Signed-in people go straight to their own home |
+| Landing | `/` | What the app is, for signed-out visitors. Signed-in people go straight to their own home |
 | Sign in | `/login`, `/welcome`, `/forgot-password` | Email and a 4-digit PIN. New accounts agree to the terms and get a recovery code, which sets a new PIN without any email. Five wrong PINs lock that email for 15 minutes. One tap opens a sample account |
 | Home delivery | `/shop`, `/shop/checkout`, `/shop/orders` | Shop, ready-made boxes, delivery address and slot, order tracking and cancel |
 | Restaurant | `/restaurant`, `/restaurant/checkout`, `/restaurant/orders` | The same shop in bulk, on the next morning's route |

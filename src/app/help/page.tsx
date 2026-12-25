@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/legal-page";
+import { APP_NAME } from "@/lib/brand";
 
-export const metadata: Metadata = { title: "Help · FarmConnect", description: "Answers about ordering, selling and delivering with FarmConnect." };
+export const metadata: Metadata = { title: "Help", description: `Answers about ordering, selling and delivering with ${APP_NAME}.` };
 
 const SECTIONS: { title: string; items: { q: string; a: React.ReactNode }[] }[] = [
     {
@@ -19,7 +20,7 @@ const SECTIONS: { title: string; items: { q: string; a: React.ReactNode }[] }[] 
     {
         title: "Selling and delivering",
         items: [
-            { q: "How do I sell on FarmConnect?", a: "Create an account as a farmer, name your farm and tap List a harvest. You set the price, and buyers can order straight away." },
+            { q: `How do I sell on ${APP_NAME}?`, a: "Create an account as a farmer, name your farm and tap List a harvest. You set the price, and buyers can order straight away." },
             { q: "How do farmers get paid?", a: "The delivery partner collects from the buyer and pays the farmer directly after delivery. The app keeps track of what's owed and what's been paid." },
             { q: "How do I become a delivery partner?", a: "Create an account and choose Delivery. We check each delivery partner before they can see any orders, because orders hold people's addresses." },
         ],

@@ -16,7 +16,7 @@ import { getBlockedFarms } from "@/server/moderation";
 import { hasRecoveryCode } from "@/server/recovery-code";
 import { getCurrentUser } from "@/server/session";
 
-export const metadata: Metadata = { title: "Your account · FarmConnect" };
+export const metadata: Metadata = { title: "Your account" };
 export const dynamic = "force-dynamic";
 
 const dateFormat = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });

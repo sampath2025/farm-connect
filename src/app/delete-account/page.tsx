@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/legal-page";
+import { APP_NAME, PREVIOUS_APP_NAME } from "@/lib/brand";
 
 export const metadata: Metadata = {
-    title: "Delete your account · FarmConnect",
-    description: "How to delete your FarmConnect account, what is deleted and what is kept.",
+    title: "Delete your account",
+    description: `How to delete your ${APP_NAME} account, what is deleted and what is kept.`,
 };
 
 export default function DeleteAccountInfoPage() {
     return (
-        <LegalPage title="Delete your FarmConnect account" updated="24 December 2026" intro="For the FarmConnect app and website by SamBhu Labs. You can do it yourself in a minute.">
+        <LegalPage title={`Delete your ${APP_NAME} account`} updated="25 December 2026" intro={`For the ${APP_NAME} app and website by SamBhu Labs, called ${PREVIOUS_APP_NAME} until December 2026. You can do it yourself in a minute.`}>
             <h2>How to delete it</h2>
             <ol>
                 <li>
@@ -38,7 +39,7 @@ export default function DeleteAccountInfoPage() {
             </ul>
 
             <h2>What is kept</h2>
-            <p>If you have ordered, sold or delivered through FarmConnect, those orders stay on record without your name, contact details or street address: the items, prices, dates and the town and PIN code they went to. Farmers&apos; payments and accounts depend on them, so they&apos;re kept for as long as FarmConnect runs. If you never took part in an order, nothing is kept.</p>
+            <p>If you have ordered, sold or delivered through {APP_NAME}, those orders stay on record without your name, contact details or street address: the items, prices, dates and the town and PIN code they went to. Farmers&apos; payments and accounts depend on them, so they&apos;re kept for as long as {APP_NAME} runs. If you never took part in an order, nothing is kept.</p>
         </LegalPage>
     );
 }

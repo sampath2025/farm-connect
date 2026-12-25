@@ -1,5 +1,5 @@
 /**
- * Indian mobile numbers, the only kind FarmConnect delivers to. People type them many ways
+ * Indian mobile numbers, the only kind we deliver to. People type them many ways
  * ("98480 12345", "+91-9848012345", "09848012345"), so every number is stored as +91 and 10 digits,
  * which is what lets a number typed at sign-in recovery match the one saved at checkout.
  */

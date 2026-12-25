@@ -1,6 +1,6 @@
 # Google Play rejections: how to fix and resubmit
 
-FarmConnect is published from a **personal** Play developer account (SamBhu Labs). Personal accounts can't
+Indur Fresh Farms (FarmConnect until December 2026) is published from a **personal** Play developer account (SamBhu Labs). Personal accounts can't
 publish apps that offer financial, health, government or VPN features. Most rejections so far come back to
 that, so this guide starts there.
 
@@ -21,7 +21,7 @@ that, so this guide starts there.
    listing, App content, the app itself) and the date. Add a row to the log at the bottom.
 2. **Find the cause in this table.** If it isn't here, read the policy page linked in the mail.
 
-   | Policy in the mail | Usual cause in FarmConnect | Fix |
+   | Policy in the mail | Usual cause in this app | Fix |
    |---|---|---|
    | Play Console Requirements (organization account needed) | A financial, health or government answer in **App content**, a Finance or Medical category, or app text that reads as credit, loans, payments held for people, or medical claims | Correct the answers from `android/store/README.md`, set the category to Food & Drink, and take the feature or wording out of the app |
    | User Data / Data safety | The form doesn't match what the app collects. Until it is corrected, it says that the app collects nothing | Redo it from the Data safety table in `android/store/README.md` |
@@ -43,7 +43,7 @@ that, so this guide starts there.
 7. **Appeal only if every answer was already right.** Use **Submit an appeal** in the mail. Replies can take
    7 days or more. Template:
 
-   > FarmConnect is a marketplace for fresh produce from farmers in Nizamabad, Telangana. It offers no
+   > Indur Fresh Farms is a marketplace for fresh produce from farmers in Nizamabad, Telangana. It offers no
    > financial, health, government or VPN services. Buyers pay the delivery partner on delivery, by cash or UPI,
    > and the app holds no money and offers no credit. Our App content declarations show no financial or health
    > features and the category is Food & Drink. Please review this decision again.
@@ -58,13 +58,13 @@ To turn it on, the account owner:
 1. In Google Cloud Console, picks or creates a project, turns on the **Google Play Android Developer API**, and
    creates a **service account** with a JSON key.
 2. In Play Console, **Users and permissions > Invite new users**, adds the service account's email with
-   access to FarmConnect only, and the release permissions (no financial or admin permissions).
+   access to this app only, and the release permissions (no financial or admin permissions).
 3. In the repository's **Settings > Secrets and variables > Actions**, adds the secret
    `PLAY_SERVICE_ACCOUNT_JSON` (the whole JSON key) and the variable `PLAY_UPLOAD_ENABLED` = `true`.
 
 After that, **Run workflow** on Android app, pick `internal` or `alpha` (closed testing), and the draft appears
 in Play Console ready to review and roll out. Google requires the first bundle to be uploaded by hand, which
-is already done for FarmConnect.
+is already done for this app.
 
 ## Log
 

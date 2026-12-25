@@ -1,5 +1,5 @@
 /**
- * The FarmConnect Android app (a Trusted Web Activity). Its package name can't change after the first
+ * The Android app (a Trusted Web Activity). Its package name can't change after the first
  * upload to Google Play, so it matches android/twa-manifest.json.
  */
 export const ANDROID_PACKAGE_NAME = "io.github.sampath2025.farmconnect";

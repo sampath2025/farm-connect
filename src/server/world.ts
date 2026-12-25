@@ -3,7 +3,7 @@ import { deliverySlots, farms, orders } from "@/db/schema";
 import { isSampleUser, SAMPLE_USER_IDS } from "@/lib/demo";
 
 /**
- * FarmConnect holds two separate worlds in one database.
+ * The app holds two separate worlds in one database.
  *
  * - "sample": the shared accounts anyone can open to look around. Nothing in it is real.
  * - "live": everyone who signed up. Real farms, real addresses, real phone numbers.

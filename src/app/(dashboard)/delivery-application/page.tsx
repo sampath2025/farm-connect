@@ -8,9 +8,9 @@ import { isSampleUser, SHOW_DEMO_ACCOUNTS } from "@/lib/demo";
 import { requireRole } from "@/server/session";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Becoming a delivery partner · FarmConnect" };
+export const metadata: Metadata = { title: "Becoming a delivery partner" };
 
-/** Where a new delivery partner lands until FarmConnect approves them. */
+/** Where a new delivery partner lands until we approve them. */
 export default async function DeliveryApplicationPage() {
     const user = await requireRole(["broker"], "/broker");
     if (user.role !== "broker" || user.partnerApprovedAt || isSampleUser(user.id)) redirect("/broker");

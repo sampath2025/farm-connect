@@ -79,7 +79,7 @@ export async function getBlockedFarms(db: Database, userId: string) {
         .orderBy(asc(farms.name));
 }
 
-// --- For FarmConnect's own staff ---
+// --- For our own staff ---
 
 /** Real listings with open reports, or that are down after one, the most reported first. */
 export async function getReportedListings(db: Database) {
@@ -123,7 +123,7 @@ export async function resolveReports(db: Database, listingId: string, decision: 
         .where(and(eq(listingReports.listingId, listingId), eq(listingReports.status, "open")));
 }
 
-/** How many things are waiting for FarmConnect's staff. */
+/** How many things are waiting for our staff. */
 export async function getStaffCounts(db: Database) {
     const [[reports], [messages], [partners]] = await Promise.all([
         db

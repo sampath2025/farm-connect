@@ -4,9 +4,10 @@ import { LegalPage } from "@/components/legal-page";
 import { isSampleUser } from "@/lib/demo";
 import { SUPPORT_TOPICS } from "@/lib/support-topics";
 import { getCurrentUser } from "@/server/session";
+import { APP_NAME } from "@/lib/brand";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Contact us · FarmConnect", description: "Write to FarmConnect about an order, your account, your data or a listing." };
+export const metadata: Metadata = { title: "Contact us", description: `Write to ${APP_NAME} about an order, your account, your data or a listing.` };
 
 export default async function ContactPage({ searchParams }: { searchParams: Promise<{ topic?: string }> }) {
     const [{ topic }, user] = await Promise.all([searchParams, getCurrentUser()]);
