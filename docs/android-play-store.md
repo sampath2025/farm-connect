@@ -22,6 +22,8 @@ say), Capacitor can replace the shell without changing the web app.
 - `src/app/manifest.ts`: the web app manifest at `/manifest.webmanifest` (name, colours, icons).
 - `public/icons/`: the launcher icon, a maskable icon for Android's adaptive icons and the Apple touch icon. All are
   rendered from `icon.svg`, with the rounded corner taken off (`rx="0"`) for the maskable, Apple and Play store icons.
+  In the maskable one the sun and grains are 82% of their usual size, because the Android app shows only the middle
+  79% of it and a round launcher would otherwise crop close to the outer grains.
 - `src/app/.well-known/assetlinks.json/route.ts`: Digital Asset Links at `/.well-known/assetlinks.json`,
   built from the package name and fingerprints in `src/lib/android.ts`. It returns `[]` until a fingerprint is added.
 - `src/app/privacy` and `src/app/delete-account`: the privacy policy and account deletion pages Play asks for.
