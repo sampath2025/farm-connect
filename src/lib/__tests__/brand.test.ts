@@ -57,10 +57,10 @@ describe("the app's mark", () => {
         expect(shape("public/offline.html")).toEqual(icon);
     });
 
-    it("fills the whole square for Google Play and Android, which round the corners themselves", () => {
-        // The same drawing made both, and neither may have the rounded, see-through corners of icon-512.png.
-        const store = readFileSync(path.join(root, "android/store/icon-512.png"));
-        expect(store.equals(readFileSync(path.join(root, "public/icons/maskable-512.png")))).toBe(true);
-        expect(store.equals(readFileSync(path.join(root, "public/icons/icon-512.png")))).toBe(false);
+    it("has its own picture for each place that crops it differently", () => {
+        // Play wants a full square. Android shows only the middle of its icon, so that one has more room
+        // around the sun. Neither may be swapped for icon-512.png, which has rounded, see-through corners.
+        const [play, phone, web] = ["android/store/icon-512.png", "public/icons/maskable-512.png", "public/icons/icon-512.png"].map((file) => readFileSync(path.join(root, file)).toString("base64"));
+        expect(new Set([play, phone, web]).size).toBe(3);
     });
 });
