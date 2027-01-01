@@ -9,7 +9,7 @@ import { hasRecoveryCode } from "@/server/recovery-code";
 import { getCurrentUser } from "@/server/session";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Welcome · FarmConnect" };
+export const metadata: Metadata = { title: "Welcome" };
 
 /** The one stop between signing up and using the app: keep the code that gets you back in. */
 export default async function WelcomePage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {

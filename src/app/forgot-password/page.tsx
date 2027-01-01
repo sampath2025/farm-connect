@@ -5,7 +5,7 @@ import { EmailResetForm, NoCodeHelp, RecoveryCodeForm } from "@/components/passw
 import { emailEnabled } from "@/server/email";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Forgot your PIN · FarmConnect" };
+export const metadata: Metadata = { title: "Forgot your PIN" };
 
 export default function ForgotPasswordPage() {
     return (

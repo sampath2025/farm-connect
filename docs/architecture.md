@@ -1,6 +1,6 @@
 # Architecture
 
-Farm Connect is one Next.js app (App Router) with a Postgres database. Code is split into four layers, and each layer only calls the one below it.
+Indur Fresh Farms is one Next.js app (App Router) with a Postgres database. Code is split into four layers, and each layer only calls the one below it.
 
 ```
 src/app            routes and pages (server components by default)

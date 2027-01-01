@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "sonner";
 import { Connection } from "@/components/connection";
+import { APP_NAME } from "@/lib/brand";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -15,10 +16,11 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "FarmConnect",
+  // Each page names itself, and the app's name follows: "Help · <the app's name>".
+  title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
   description: "Vegetables, fruit and rice straight from farmers around Nizamabad, for homes and restaurants.",
-  applicationName: "FarmConnect",
-  appleWebApp: { capable: true, title: "FarmConnect", statusBarStyle: "default" },
+  applicationName: APP_NAME,
+  appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
   icons: {
     icon: [{ url: "/icons/icon.svg", type: "image/svg+xml" }],
     apple: "/icons/apple-touch-icon.png",

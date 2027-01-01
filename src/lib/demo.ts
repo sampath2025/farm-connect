@@ -3,7 +3,7 @@ import type { Role } from "@/lib/roles";
 /**
  * The shared sample accounts. They show in development, and on a deployed site with
  * NEXT_PUBLIC_DEMO_MODE=true, so a visitor or a store reviewer can look around every side of
- * FarmConnect without signing up. Sample farms, orders and listings are kept apart from real ones
+ * the app without signing up. Sample farms, orders and listings are kept apart from real ones
  * (see src/server/world.ts), and are tidied every day (see src/db/sample-day.ts).
  */
 export const SHOW_DEMO_ACCOUNTS = process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_DEMO_MODE === "true";

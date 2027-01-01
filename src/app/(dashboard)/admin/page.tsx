@@ -8,15 +8,16 @@ import { getHiddenListings, getReportedListings } from "@/server/moderation";
 import { getPartners } from "@/server/partners";
 import { requireAdmin } from "@/server/session";
 import { getOpenMessages } from "@/server/support";
+import { APP_NAME } from "@/lib/brand";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Manage · FarmConnect" };
+export const metadata: Metadata = { title: "Manage" };
 
 const dateFormat = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 const reasonLabel = new Map<string, string>(REPORT_REASONS.map((r) => [r.value, r.label]));
 const topicLabel = new Map<string, string>(SUPPORT_TOPICS.map((t) => [t.value, t.label]));
 
-/** For FarmConnect's own staff: reported listings, delivery partners to approve and messages to answer. */
+/** For our own staff: reported listings, delivery partners to approve and messages to answer. */
 export default async function AdminPage() {
     await requireAdmin();
     const [reported, hidden, partners, messages] = await Promise.all([getReportedListings(db), getHiddenListings(db), getPartners(db), getOpenMessages(db)]);
@@ -25,7 +26,7 @@ export default async function AdminPage() {
 
     return (
         <div className="mx-auto max-w-3xl space-y-6">
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Manage FarmConnect</h1>
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Manage {APP_NAME}</h1>
 
             <Panel title="Reported listings" count={reported.length} empty="No listing has an open report.">
                 {reported.map(({ listing, farm, productName, reports }) => (

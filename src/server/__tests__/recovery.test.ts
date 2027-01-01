@@ -37,8 +37,8 @@ describe("recovering an account from the mobile number given at checkout", () =>
         expect(await requestPinResetByPhone(db, auth, "+91-9848012345")).toBe(1);
         expect(sent).toHaveLength(1);
         expect(sent[0].to).toBe("meera@example.com");
-        expect(sent[0].subject).toBe("Reset your FarmConnect PIN");
-        expect(sent[0].text).toContain("You sign in to FarmConnect with this email address: meera@example.com");
+        expect(sent[0].subject).toBe("Reset your Indur Fresh Farms PIN");
+        expect(sent[0].text).toContain("You sign in to Indur Fresh Farms with this email address: meera@example.com");
 
         const token = linkIn(sent[0]).pathname.split("/").pop()!;
         await auth.api.resetPassword({ body: { newPassword: "6402", token } });

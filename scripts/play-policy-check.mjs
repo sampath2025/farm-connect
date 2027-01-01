@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Fails when user-facing text or the Play listing describes a feature that Google Play only allows
 // from organization accounts (financial, health, government, VPN), or when the listing breaks Play's
-// length limits. FarmConnect is published from a personal account, and in Dec 2026 Play rejected it
+// length limits. The app is published from a personal account, and in Dec 2026 Play rejected it
 // over a "pay later" credit line. See docs/play-rejections.md.
 //
 // Allow a deliberate mention by putting "play-policy: allow" on that line, or "play-policy: allow-next-line"

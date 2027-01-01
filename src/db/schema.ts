@@ -69,7 +69,7 @@ export const users = pgTable("user", {
     /** Which version of the terms this person agreed to, and when. Nobody can list produce without it. */
     termsVersion: text("terms_version"),
     termsAcceptedAt: timestamp("terms_accepted_at", { withTimezone: true }),
-    /** Delivery partners sign up themselves, and see orders only once FarmConnect has approved them. */
+    /** Delivery partners sign up themselves, and see orders only once we have approved them. */
     partnerApprovedAt: timestamp("partner_approved_at", { withTimezone: true }),
     ...timestamps,
 }, (t) => [index("user_phone_idx").on(t.phone)]);

@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * FarmConnect has one look, a light one. Without this line Tailwind's dark: classes follow the phone's
+ * The app has one look, a light one. Without this line Tailwind's dark: classes follow the phone's
  * dark mode while the colours below don't, which left dark badges and boxes on white pages.
  */
 @custom-variant dark (&:where(.dark, .dark *));

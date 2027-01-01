@@ -11,7 +11,7 @@ export async function freshDatabase(): Promise<DbHandle> {
     return handle;
 }
 
-/** The real side of FarmConnect: a farmer with onions (l-real), an approved delivery partner and open slots. */
+/** The real side of the app: a farmer with onions (l-real), an approved delivery partner and open slots. */
 export async function addRealFarm(db: Database, now: Date) {
     await db.insert(users).values([
         { id: "real-farmer", name: "Lakshmi", email: "lakshmi@farm.test", role: "farmer" },

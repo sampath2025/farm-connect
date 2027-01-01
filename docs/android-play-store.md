@@ -1,6 +1,6 @@
-# Publishing FarmConnect on Google Play
+# Publishing Indur Fresh Farms on Google Play
 
-FarmConnect ships to Android as a **Trusted Web Activity (TWA)**, built with Google's
+Indur Fresh Farms ships to Android as a **Trusted Web Activity (TWA)**, built with Google's
 [Bubblewrap](https://github.com/GoogleChromeLabs/bubblewrap). The Play Store app is a small Android
 shell that opens https://farm-connect-alpha.vercel.app full screen in Chrome, with no browser bar.
 
@@ -13,14 +13,15 @@ shell that opens https://farm-connect-alpha.vercel.app full screen in Chrome, wi
 | Engine | The phone's Chrome: same cookies, autofill, speed | Android System WebView |
 | Native plugins (camera, push, background GPS) | Through web APIs only | Yes |
 
-Everything FarmConnect does today runs in the browser, so a TWA gives a real Play Store app with no
+Everything the app does today runs in the browser, so a TWA gives a real Play Store app with no
 second codebase. If a native-only feature is needed later (background location for delivery partners,
 say), Capacitor can replace the shell without changing the web app.
 
 ## What's in the repo
 
 - `src/app/manifest.ts`: the web app manifest at `/manifest.webmanifest` (name, colours, icons).
-- `public/icons/`: the launcher icon, a maskable icon for Android's adaptive icons and the Apple touch icon.
+- `public/icons/`: the launcher icon, a maskable icon for Android's adaptive icons and the Apple touch icon. All are
+  rendered from `icon.svg`, with the rounded corner taken off (`rx="0"`) for the maskable, Apple and Play store icons.
 - `src/app/.well-known/assetlinks.json/route.ts`: Digital Asset Links at `/.well-known/assetlinks.json`,
   built from the package name and fingerprints in `src/lib/android.ts`. It returns `[]` until a fingerprint is added.
 - `src/app/privacy` and `src/app/delete-account`: the privacy policy and account deletion pages Play asks for.

@@ -7,7 +7,7 @@ import type { World } from "./world";
 
 /**
  * Delivery partners see buyers' names, phone numbers and addresses, so signing up isn't enough:
- * someone at FarmConnect approves each one first.
+ * someone on our team approves each one first.
  */
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];

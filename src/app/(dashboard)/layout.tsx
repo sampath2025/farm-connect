@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { Leaf } from "lucide-react";
 import { MobileTabBar, SidebarNav } from "@/components/app-shell/app-nav";
 import { RoleSwitcher } from "@/components/app-shell/role-switcher";
 import { SignOutButton } from "@/components/sign-out-button";
 import { demoAccountFor, isSampleUser, SHOW_DEMO_ACCOUNTS } from "@/lib/demo";
 import { homeFor, ROLE_LABELS, type Role } from "@/lib/roles";
 import { getCurrentUser } from "@/server/session";
+import { Logo } from "@/components/logo";
 
 /**
  * The signed-in app shell. It reads the session on the server, so the sidebar and tab bar
@@ -71,16 +71,5 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
             <MobileTabBar role={role} />
         </div>
-    );
-}
-
-function Logo({ href }: { href: string }) {
-    return (
-        <Link href={href} className="flex h-11 items-center gap-2 text-lg font-semibold tracking-tight text-primary">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <Leaf className="h-4 w-4" />
-            </span>
-            FarmConnect
-        </Link>
     );
 }

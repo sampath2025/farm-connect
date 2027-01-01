@@ -12,6 +12,7 @@ import { SELF_SIGNUP_ROLES } from "@/lib/roles";
 import { TERMS_VERSION } from "@/lib/terms";
 import { assertNotLocked, clearWrongPins, recordWrongPin } from "./pin-lockout";
 import { resetPasswordEmail, sendEmail as defaultSendEmail, verifyEmailEmail, type SendEmail } from "./email";
+import { APP_NAME } from "@/lib/brand";
 
 const DEV_SECRET = "farmconnect-local-development-secret-not-for-production";
 
@@ -60,7 +61,7 @@ export function createAuth(
 ) {
     const sendEmail = options.sendEmail ?? defaultSendEmail;
     return betterAuth({
-        appName: "FarmConnect",
+        appName: APP_NAME,
         secret: options.secret ?? resolveSecret(),
         baseURL: resolveBaseUrl(),
         trustedOrigins: vercelOrigins(),

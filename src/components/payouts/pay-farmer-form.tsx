@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { markPayoutPaidAction } from "@/server/actions/payouts";
 
-/** Notes that a farmer was paid. The payment itself happens outside FarmConnect. */
+/** Notes that a farmer was paid. The payment itself happens outside the app. */
 export function PayFarmerForm({ payoutId }: { payoutId: string }) {
     const [reference, setReference] = useState("");
     const [pending, startTransition] = useTransition();

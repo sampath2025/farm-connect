@@ -1,8 +1,8 @@
 {
   "packageId": "io.github.sampath2025.farmconnect",
   "host": "farm-connect-alpha.vercel.app",
-  "name": "FarmConnect",
-  "launcherName": "FarmConnect",
+  "name": "Indur Fresh Farms",
+  "launcherName": "Indur Fresh Farms",
   "display": "standalone",
   "orientation": "portrait",
   "themeColor": "#2E5232",

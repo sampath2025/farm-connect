@@ -1,4 +1,4 @@
-# FarmConnect for Android
+# Indur Fresh Farms for Android
 
 The Android app is a Trusted Web Activity: a thin Android shell that opens the live site full screen in
 Chrome. Every web deploy updates the app, so a new Play release is only needed when the shell changes

@@ -2,7 +2,7 @@ export const ROLES = ["farmer", "restaurant", "customer", "broker", "admin"] as 
 export type Role = (typeof ROLES)[number];
 
 /**
- * Roles anyone can pick when creating an account. A delivery partner sees no orders until FarmConnect
+ * Roles anyone can pick when creating an account. A delivery partner sees no orders until someone on our team
  * approves them (see src/server/partners.ts), and admins are never made by signing up.
  */
 export const SELF_SIGNUP_ROLES = ["customer", "restaurant", "farmer", "broker"] as const satisfies readonly Role[];

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Leaf } from "lucide-react";
+import { Logo } from "@/components/logo";
 import { SiteFooterLinks } from "@/components/site-footer-links";
 
 /** A plain public page for help, terms, privacy and account deletion, readable without signing in. */
@@ -8,12 +8,7 @@ export function LegalPage({ title, intro, updated, children }: { title: string; 
         <div className="flex min-h-dvh flex-col bg-background">
             <header className="border-b bg-card">
                 <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-5">
-                    <Link href="/" className="flex h-11 items-center gap-2 text-lg font-semibold tracking-tight text-primary">
-                        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                            <Leaf className="h-4 w-4" />
-                        </span>
-                        FarmConnect
-                    </Link>
+                    <Logo />
                     <Link href="/" className="flex h-11 items-center text-sm font-medium text-primary">
                         Open the app
                     </Link>

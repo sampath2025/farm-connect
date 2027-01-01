@@ -121,7 +121,7 @@ export default async function BrokerPage() {
                     <p className="px-5 py-8 text-center text-sm text-muted-foreground">No farmer is waiting to be paid.</p>
                 ) : (
                     <>
-                        <p className="px-4 pt-3 text-sm text-muted-foreground sm:px-5">Pay each farm the way you agreed with them, outside FarmConnect, then note the reference here.</p>
+                        <p className="px-4 pt-3 text-sm text-muted-foreground sm:px-5">Pay each farm the way you agreed with them, outside the app, then note the reference here.</p>
                         <ul className="divide-y">
                             {duePayouts.map(({ payout, farmName }) => (
                                 <li key={payout.id} className="flex flex-col gap-3 p-4 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-5">

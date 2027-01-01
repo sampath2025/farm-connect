@@ -142,7 +142,7 @@ jobs:
             if [ "$KIND" = "throwaway" ]; then
               echo "Build check passed, signed with a throwaway key. Nothing is attached."
             else
-              echo "### FarmConnect 1.0.$RUN (version code $RUN)"
+              echo "### Indur Fresh Farms 1.0.$RUN (version code $RUN)"
               echo ""
               echo "Download **farmconnect-android-$RUN** below and upload \`app-release-bundle.aab\` to Play Console."
               [ "$KIND" = "new" ] && echo "" && echo "A new upload key was made and saved as repository secrets. You can now delete the ANDROID_SECRETS_TOKEN secret and its token."

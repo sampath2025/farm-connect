@@ -1,11 +1,12 @@
 import type { MetadataRoute } from "next";
+import { APP_NAME } from "@/lib/brand";
 
-/** The web app manifest: lets phones install FarmConnect, and is what the Android app is built from. */
+/** The web app manifest: lets phones install the app, and is what the Android app is built from. */
 export default function manifest(): MetadataRoute.Manifest {
     return {
         id: "/",
-        name: "FarmConnect",
-        short_name: "FarmConnect",
+        name: APP_NAME,
+        short_name: APP_NAME,
         description: "Vegetables, fruit and rice straight from farmers around Nizamabad, for homes and restaurants.",
         start_url: "/",
         scope: "/",

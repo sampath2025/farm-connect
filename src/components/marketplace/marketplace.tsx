@@ -15,6 +15,7 @@ import { deliveryIsOpen } from "@/server/partners";
 import { requireRole } from "@/server/session";
 import { worldOf } from "@/server/world";
 import { cn } from "@/lib/utils";
+import { APP_NAME } from "@/lib/brand";
 
 const CATEGORIES = [
     { value: "", label: "All" },
@@ -157,7 +158,7 @@ function EmptyShop({ filtered, riceBags, sample, shopHref, buyerType }: { filter
                 🌱
             </p>
             <p className="mt-4 text-lg font-semibold">No farm has listed {riceBags ? "rice bags" : "a harvest"} yet</p>
-            <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">FarmConnect is just starting around Nizamabad. Produce shows up here the moment a farmer lists it.</p>
+            <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">{APP_NAME} is just starting around Nizamabad. Produce shows up here the moment a farmer lists it.</p>
             {SHOW_DEMO_ACCOUNTS && (
                 <div className="mt-6">
                     <SampleLoginButton role={buyerType === "restaurant" ? "restaurant" : "customer"} variant="outline">
