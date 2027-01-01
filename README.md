@@ -1,6 +1,6 @@
 # Indur Fresh Farms
 
-Called FarmConnect until December 2026. The repository, the web address, the Android package name and the storage
+Called FarmConnect until January 2027. The repository, the web address, the Android package name and the storage
 keys keep the old name. The name people see lives in `src/lib/brand.ts`.
 
 A farm-to-table marketplace that connects farmers with restaurants and households. Farmers list their harvest and set a base price, restaurants order in bulk, households order for home delivery in a chosen slot, and a delivery partner layer handles logistics and adds a transparent margin.

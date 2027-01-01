@@ -1,12 +1,12 @@
 # Play Console steps for Indur Fresh Farms
 
-As of 25 December 2026. Closed testing is already approved and nothing is waiting for review. These steps correct
+As of 1 January 2027. Closed testing is already approved and nothing is waiting for review. These steps correct
 the answers and store text that no longer match the app, so the next review reads the same app it opens.
 
 Do them in this order. Save each page. Nothing reaches Google until step 7.
 
-**Steps 1 to 4 can be done now.** Do steps 5 to 7 only after the site itself says Indur Fresh Farms, so the store page
-and the app say the same name when Google opens them.
+The site and the app already say Indur Fresh Farms and show the new logo. Steps 5 to 7 bring the store page and the
+Android file in line, so Google sees one name and one icon everywhere.
 
 ## 1. Data safety
 
@@ -80,23 +80,24 @@ Untick 13-15 and 16-17. Keep **18 and over** only. The app asks people to confir
 The live text still offers "Pay later, settled within 7 days", which the app no longer does.
 
 - App name: `Indur Fresh Farms: Nizamabad`
+- App icon: `icon-512.png`, the orange sun with green grains
 - Short description: paste `short-description.txt`
 - Full description: paste `full-description.txt`
 - Feature graphic: `feature-graphic.png`
 - Phone screenshots: delete the old six, then add `1-home.png` to `6-delivery-partner.png` in order
 
-Icon, category (Food & Drink), contact email and website are already right.
+Category (Food & Drink), contact email and website are already right.
 
 **Leave as they are:** Financial features (none), Health (none), Government (no), Ads (no), Advertising ID (no),
 Privacy policy.
 
 ## 6. The new Android build
 
-The name under the app's icon is part of the Android file, so it needs a new one. The app's package name, its web
+The app's icon and the name under it are part of the Android file, so it needs a new one. The app's package name, its web
 address and the testers' join link stay the same.
 
-1. On GitHub, open the repository's **Actions** tab > **Android app**. If no run is newer than the day the name went
-   live, press **Run workflow** on branch `main` and wait about 5 minutes.
+1. On GitHub, open the repository's **Actions** tab > **Android app**. If no run is newer than the day the name
+   went live, 1 January 2027, press **Run workflow** on branch `main` and wait about 5 minutes.
 2. Open the newest run and download **farmconnect-android-N**. Unzip it. The file for Play is `app-release-bundle.aab`.
 3. **Test and release > Testing > Closed testing > Manage track > Create new release**
 4. Upload `app-release-bundle.aab`, paste `release-notes.txt` as the release notes, then **Next** and **Save**.

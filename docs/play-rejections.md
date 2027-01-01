@@ -1,6 +1,6 @@
 # Google Play rejections: how to fix and resubmit
 
-Indur Fresh Farms (FarmConnect until December 2026) is published from a **personal** Play developer account (SamBhu Labs). Personal accounts can't
+Indur Fresh Farms (FarmConnect until January 2027) is published from a **personal** Play developer account (SamBhu Labs). Personal accounts can't
 publish apps that offer financial, health, government or VPN features. Most rejections so far come back to
 that, so this guide starts there.
 

@@ -8,5 +8,5 @@
  */
 export const APP_NAME = "Indur Fresh Farms";
 
-/** What the app was called until December 2026. The privacy and account deletion pages say so. */
+/** What the app was called until January 2027. The privacy and account deletion pages say so. */
 export const PREVIOUS_APP_NAME = "FarmConnect";

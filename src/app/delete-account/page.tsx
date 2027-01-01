@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function DeleteAccountInfoPage() {
     return (
-        <LegalPage title={`Delete your ${APP_NAME} account`} updated="25 December 2026" intro={`For the ${APP_NAME} app and website by SamBhu Labs, called ${PREVIOUS_APP_NAME} until December 2026. You can do it yourself in a minute.`}>
+        <LegalPage title={`Delete your ${APP_NAME} account`} updated="1 January 2027" intro={`For the ${APP_NAME} app and website by SamBhu Labs, called ${PREVIOUS_APP_NAME} until January 2027. You can do it yourself in a minute.`}>
             <h2>How to delete it</h2>
             <ol>
                 <li>

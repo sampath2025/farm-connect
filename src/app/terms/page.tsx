@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
     return (
-        <LegalPage title="Terms of use" updated="25 December 2026" intro={`The agreement between you and SamBhu Labs, which runs ${APP_NAME}, when you use the app or this website.`}>
+        <LegalPage title="Terms of use" updated="1 January 2027" intro={`The agreement between you and SamBhu Labs, which runs ${APP_NAME}, when you use the app or this website.`}>
             <h2>Who can use {APP_NAME}</h2>
             <p>You must be 18 or over and give your own, true details. Keep your PIN to yourself. You&apos;re responsible for what happens in your account, so change your PIN if someone else learns it.</p>
 

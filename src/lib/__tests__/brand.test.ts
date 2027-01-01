@@ -38,3 +38,29 @@ describe("the app's name", () => {
         for (const file of files("android/store/listing")) expect(read(file)).not.toContain(PREVIOUS_APP_NAME);
     });
 });
+
+/** The mark is drawn by hand in three places that can't share code, so this keeps them one drawing. */
+describe("the app's mark", () => {
+    const shape = (file: string) => {
+        const text = read(file).replace(/(\d)\.0(?=\D)/g, "$1");
+        return {
+            colours: [...new Set(text.match(/#(2E5232|F2841F|8CCB4E)/g))].sort(),
+            sun: text.includes("M184 346a72 72 0 0 1 144 0z"),
+            grain: text.includes("M0 0C26 -9.4 26 -92 0 -118C-26 -92 -26 -9.4 0 0z"),
+        };
+    };
+
+    it("is the same sun and grains in the header, on the offline page and in the icon", () => {
+        const icon = shape("public/icons/icon.svg");
+        expect(icon).toEqual({ colours: ["#2E5232", "#8CCB4E", "#F2841F"], sun: true, grain: true });
+        expect(shape("src/components/logo.tsx")).toEqual(icon);
+        expect(shape("public/offline.html")).toEqual(icon);
+    });
+
+    it("fills the whole square for Google Play and Android, which round the corners themselves", () => {
+        // The same drawing made both, and neither may have the rounded, see-through corners of icon-512.png.
+        const store = readFileSync(path.join(root, "android/store/icon-512.png"));
+        expect(store.equals(readFileSync(path.join(root, "public/icons/maskable-512.png")))).toBe(true);
+        expect(store.equals(readFileSync(path.join(root, "public/icons/icon-512.png")))).toBe(false);
+    });
+});

@@ -10,9 +10,9 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
     return (
-        <LegalPage title="Privacy policy" updated="25 December 2026">
+        <LegalPage title="Privacy policy" updated="1 January 2027">
             <p>
-                {APP_NAME} connects farmers around Nizamabad, Telangana, with homes, restaurants and delivery partners. It is made and run by <strong>SamBhu Labs</strong>, and was called {PREVIOUS_APP_NAME} until December 2026. This policy covers the {APP_NAME} Android app and this website, which are the same service.
+                {APP_NAME} connects farmers around Nizamabad, Telangana, with homes, restaurants and delivery partners. It is made and run by <strong>SamBhu Labs</strong>, and was called {PREVIOUS_APP_NAME} until January 2027. This policy covers the {APP_NAME} Android app and this website, which are the same service.
             </p>
             <p>
                 For any question or request about your data, <Link href="/contact?topic=privacy">write to us here</Link>. You don&apos;t need to sign in.
